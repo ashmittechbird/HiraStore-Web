@@ -19,7 +19,8 @@ on:
 
 concurrency:
   group: storefront-${{ github.ref }}
-  cancel-in-progress: true
+  # Only superseded PR runs are cancelled: a push run may be mid-deploy to hira-prod.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

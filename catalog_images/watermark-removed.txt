@@ -1,0 +1,79 @@
+# Product photos edited to remove a lotus watermark that is not the store's.
+#
+# The mark was a small grey lotus, usually in a bottom corner — another
+# seller's or photographer's watermark, not the Hira logo. It was removed by
+# inpainting from the surrounding background (texture-matched where the
+# background is textured), checked by eye before and after on every photo.
+# The jewellery itself was never touched.
+#
+# These files no longer match the workbook byte for byte, so
+# `npm run photos:audit` lists them as "stale" rather than "ok". That is
+# expected; "WRONG" must stay at 0. The unedited originals are in git
+# history (commit before "Remove a third-party lotus watermark").
+#
+# Not done: THSN112 — the mark there is too faint to locate with confidence.
+
+THSA004
+THSB023
+THSB025
+THSE076
+THSE085
+THSE097
+THSE098
+THSE099
+THSE100
+THSE103
+THSE104
+THSE118
+THSE119
+THSE142
+THSE155
+THSN095
+THSN107
+THSN109
+THSN115
+THSN119
+THSN143
+THSN144
+THSN149     # two lotus marks, one in each stacked panel
+THSN151
+THSR015
+THSR016
+
+# Screenshots of another online store: its wishlist heart, slideshow arrows,
+# dots and slider bar removed the same way.
+
+THSE064     # slider bar along the bottom edge — trimmed 4px
+THSE081
+THSE127
+THSE130
+THSE132
+THSE136
+THSE139
+THSN069
+THSN075     # lotus tips at the bottom edge — trimmed 20px; a faint panel outline behind the pearls is left
+THSN088
+THSN089
+THSN091
+THSN147
+THSN149     # heart, in addition to the two lotus marks above
+
+# Supplier codes, sizes and wholesale weights printed on the photo removed.
+# THSE094, THSP010, THSP013 were also cropped to drop the "925 Silver" acrylic
+# display block (too large to fill in without inventing the background).
+
+THSE092
+THSE093
+THSE094
+THSE095
+THSN096
+THSN097
+THSN099
+THSN100
+THSN101
+THSN102
+THSP010
+THSP011
+THSP012
+THSP013
+THSP014

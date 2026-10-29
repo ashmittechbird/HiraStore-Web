@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { itemImage, itemImages, itemPrice, itemName, itemCategory, itemId } from '@/lib/api';
+import { itemImage, itemImages, itemPrice, itemName, itemCategory, itemId, cardSrcSet, CARD_SIZES } from '@/lib/api';
 import { useCart } from '@/store/cart';
 import { useWishlist } from '@/store/wishlist';
 import { getHomepageConfig, getStorefrontItems } from '@/lib/backend';
@@ -129,7 +129,7 @@ function ProductCard({ item, onAddToCart, badge }: { item: Product; onAddToCart:
         {/* Photo and buttons together — see .product-media in globals.css. */}
         <div className="product-media">
         <div className="product-img-wrap">
-          <img src={imgSrc} alt={name} loading="lazy" />
+          <img src={imgSrc} srcSet={cardSrcSet(imgSrc)} sizes={CARD_SIZES} alt={name} loading="lazy" />
           {cartQty > 0
             ? <span className="card-cart-badge"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg> {cartQty}</span>
             : badge && <span className="product-badge">{badge}</span>
@@ -162,10 +162,9 @@ function ProductCard({ item, onAddToCart, badge }: { item: Product; onAddToCart:
         </div>
         <div className="product-info">
           <p className="product-meta">{category || 'Jewellery'}</p>
-          <h3 className="product-name">{name}</h3>
+          <h3 className="product-name"><Link to={`/product/${encodeURIComponent(id)}`} className="card-link" onClick={e => e.stopPropagation()}>{name}</Link></h3>
           <div className="product-price">
             <span className="price-current">{priceStr}</span>
-            <div className="product-rating"><span className="stars">★★★★★</span></div>
           </div>
         </div>
       </div>
@@ -224,8 +223,6 @@ function ProductCard({ item, onAddToCart, badge }: { item: Product; onAddToCart:
     </>
   );
 }
-
-const HP_FIELDS = ['name','item_name','item_group','standard_rate','image','custom_item_images','weight_per_unit','disabled'];
 
 function readIgPosts(): string[] {
   try {
@@ -712,8 +709,6 @@ export default function HomePage() {
         .product-meta { font-size: 10px; font-weight: 600; color: var(--text-light); margin-bottom: 6px; letter-spacing: 0.1em; text-transform: uppercase; }
         .product-price { display: flex; align-items: center; justify-content: space-between; }
         .price-current { font-size: 16px; font-weight: 600; color: var(--text-main); }
-        .product-rating { display: flex; align-items: center; }
-        .stars { color: #c9a84c; font-size: 11px; letter-spacing: 0.5px; }
 
         /* Philosophy */
         .philosophy-section { padding: 120px 20px; text-align: center; background: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }

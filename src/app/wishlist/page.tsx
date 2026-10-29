@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '@/store/cart';
 import { useWishlist, WishItem } from '@/store/wishlist';
+import { cardSrcSet, CARD_SIZES } from '@/lib/api';
 
 export default function WishlistPage() {
   const items = useWishlist(s => s.items);
@@ -59,7 +60,7 @@ export default function WishlistPage() {
                   {/* Photo and buttons together — see .product-media in globals.css. */}
                   <div className="product-media">
                   <div className="product-img-wrap">
-                    <img src={item.image} alt={item.name} loading="lazy" />
+                    <img src={item.image} srcSet={cardSrcSet(item.image)} sizes={CARD_SIZES} alt={item.name} loading="lazy" />
                     {cartQty > 0 && (
                       <span className="card-cart-badge">
                         <svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
@@ -98,10 +99,9 @@ export default function WishlistPage() {
                   </div>
                   <div className="product-info">
                     <p className="product-meta">{item.category}</p>
-                    <h3 className="product-name">{item.name}</h3>
+                    <h3 className="product-name"><Link to={`/product/${encodeURIComponent(item.id)}`} className="card-link" onClick={e => e.stopPropagation()}>{item.name}</Link></h3>
                     <div className="product-price">
                       <span className="price-current">{priceStr}</span>
-                      <div className="product-rating"><span className="stars">★★★★★</span></div>
                     </div>
                   </div>
                 </article>
@@ -161,8 +161,6 @@ export default function WishlistPage() {
         .product-card:hover .product-name { color:#003d4a; }
         .product-price { display:flex; align-items:center; justify-content:space-between; }
         .price-current { font-size:16px; font-weight:600; color:#2c2c2c; font-variant-numeric:tabular-nums; }
-        .product-rating { display:flex; align-items:center; }
-        .stars { color:#c9a84c; font-size:11px; letter-spacing:0.5px; }
 
         .wl-empty { text-align:center; padding:80px 20px; }
         .empty-icon { margin-bottom:20px; opacity:0.35; display:flex; justify-content:center; }

@@ -11,8 +11,8 @@
  * link arrived with the home page's title and photo, and nobody but Google
  * could see a single product.
  *
- * This writes dist/<path>/index.html for the home page, /shop, /about, /help
- * and each product on sale, from the built index.html. Each carries the page's
+ * This writes dist/<path>/index.html for the home page, /about, /help and
+ * each product on sale, from the built index.html. Each carries the page's
  * own title, description, canonical, preview image and schema.org data, plus a
  * plain-HTML copy of its content inside #root. A browser running the app hides
  * that copy (see index.html) and React replaces it on mount, so shoppers see
@@ -21,6 +21,11 @@
  * nginx serves these through `try_files $uri $uri/ /index.html`: /product/X
  * redirects to /product/X/, which is why canonicals end in a slash. Anything
  * not written here still falls through to the app as before.
+ *
+ * /shop is deliberately not written. The production deploy checks that /shop
+ * answers 200 as an app deep link, and a dist/shop/ directory turns that into
+ * a 301 (the deploy failed and rolled back on exactly this). The sitemap and
+ * every page's nav still lead crawlers to each product.
  */
 
 import fs from 'node:fs';
@@ -60,7 +65,7 @@ const esc = s => String(s ?? '')
 const money = n => '$' + Number(n || 0).toLocaleString('en-US');
 const photo = f => `/catalog_images/${f}${versions[f] ? `?v=${versions[f]}` : ''}`;
 const productPath = code => `/product/${encodeURIComponent(code)}/`;
-const categoryPath = group => `/shop/?cat=${encodeURIComponent(group)}`;
+const categoryPath = group => `/shop?cat=${encodeURIComponent(group)}`;
 
 function photosOf(item) {
   const files = [item.image || `${item.name}.jpeg`];
@@ -121,7 +126,7 @@ function write(urlPath, html) {
 // ── shared fragments ────────────────────────────────────────────────────────
 
 const nav = `<header><p><a href="/">${esc(SITE_NAME)}</a></p><nav aria-label="Main"><ul>` +
-  `<li><a href="/shop/">Shop all</a></li>` +
+  `<li><a href="/shop">Shop all</a></li>` +
   groups.map(g => `<li><a href="${esc(categoryPath(g.group))}">${esc(g.label)}</a></li>`).join('') +
   `<li><a href="/about/">Our story</a></li><li><a href="/help/">Shipping, returns &amp; sizes</a></li></ul></nav></header>`;
 
@@ -152,7 +157,7 @@ for (const item of onSale) {
   ].join('');
 
   const body = nav + `<main>` +
-    `<nav aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/shop/">Shop</a> › ` +
+    `<nav aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/shop">Shop</a> › ` +
     `<a href="${esc(categoryPath(item.item_group))}">${esc(label)}</a> › <span>${esc(item.item_name)}</span></nav>` +
     `<article><h1>${esc(item.item_name)}</h1>` +
     images.map((src, n) => `<img src="${esc(src)}" alt="${esc(item.item_name)}${n ? ` — view ${n + 1}` : ''}" width="600" loading="${n ? 'lazy' : 'eager'}">`).join('') +
@@ -185,18 +190,6 @@ for (const item of onSale) {
   count++;
 }
 
-// The whole catalogue, by category — the one page that links to everything.
-write('/shop/', render({
-  title: 'Shop All Jewelry',
-  description: `Browse ${onSale.length} handcrafted pieces — earrings, necklaces, bangles & bracelets, pendants, rings and more. Free US shipping over $100.`,
-  url: canonicalUrl('/shop'),
-  jsonLd: [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Shop', path: '/shop' }])],
-  body: nav + `<main><h1>Shop all jewelry</h1><p>${onSale.length} handcrafted pieces, each one shipped from San Jose, California.</p>` +
-    groups.map(g => `<section><h2><a href="${esc(categoryPath(g.group))}">${esc(g.label)}</a> (${g.items.length})</h2><ul>${g.items.map(productLink).join('')}</ul></section>`).join('') +
-    `</main>` + footer,
-}));
-count++;
-
 write('/about/', render({
   title: 'Our Story',
   description: 'The Hira Store began in 2023 as a passion project: handcrafted, ethically sourced silver and fine jewelry made to be worn every day, not saved for special occasions.',
@@ -205,7 +198,7 @@ write('/about/', render({
     `<p>We believe elegance is not a luxury reserved for special occasions — it is a feeling you deserve to carry with you every day.</p>` +
     `<p>What started as a passion project in 2023 grew into a business offering beautiful jewelry for every occasion, made from ethically sourced metals and gemstones by artisan partners who are paid fairly.</p>` +
     `<p>Every piece is quality-checked, hypoallergenic and skin-safe, and packed by hand at our studio in San Jose, California.</p>` +
-    `<p><a href="/shop/">Browse the collection</a></p></main>` + footer,
+    `<p><a href="/shop">Browse the collection</a></p></main>` + footer,
 }));
 count++;
 
@@ -236,4 +229,4 @@ fs.writeFileSync(templatePath, render({
 }));
 count++;
 
-console.log(`prerender: ${count} pages (${onSale.length} products, shop, about, help, home)`);
+console.log(`prerender: ${count} pages (${onSale.length} products, about, help, home)`);

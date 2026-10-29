@@ -17,25 +17,25 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - Studio: San Jose, California, USA
 
 ## Pages
-- [Shop all jewelry](https://hirastore.techbirdit.in/shop/): the full catalogue with search, filters and sorting
+- [Shop all jewelry](https://hirastore.techbirdit.in/shop): the full catalogue with search, filters and sorting
 - [Our story](https://hirastore.techbirdit.in/about/): who we are and how the pieces are made
 - [Shipping, returns & size guide](https://hirastore.techbirdit.in/help/): ring, necklace and bangle size charts
 - [Every piece on sale](https://hirastore.techbirdit.in/llms-full.txt): name, price, weight and link for each product
 
 ## Collections
-- [Earrings](https://hirastore.techbirdit.in/shop/?cat=Earrings): 95 pieces, $15–$295
-- [Necklaces](https://hirastore.techbirdit.in/shop/?cat=Necklaces): 80 pieces, $50–$950
-- [Bangles & Bracelets](https://hirastore.techbirdit.in/shop/?cat=Bangles%20%26%20Bracelets): 17 pieces, $65–$595
-- [Pendants](https://hirastore.techbirdit.in/shop/?cat=Pendants): 16 pieces, $35–$255
-- [Ring](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Ring): 14 pieces, $30–$135
-- [Articles](https://hirastore.techbirdit.in/shop/?cat=Articles): 13 pieces, $50–$750
-- [Toe Rings](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Toe%20Rings): 4 pieces, $25
-- [Ear Cuffs](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Ear%20Cuffs): 2 pieces, $15–$30
-- [Hair Accessories](https://hirastore.techbirdit.in/shop/?cat=Hair%20Accessories): 2 pieces, $155–$1,100
-- [Hip Belts](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Hip%20Belts): 2 pieces, $600–$725
-- [Sets](https://hirastore.techbirdit.in/shop/?cat=Sets): 2 pieces, $60–$225
-- [Anklets](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Anklets): 1 piece, $75
-- [Bags](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Bags): 1 piece, $500
-- [Charms](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Charms): 1 piece, $25
-- [Waist Keychain](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Waist%20Keychain): 1 piece, $345
-- [Watch Sliders](https://hirastore.techbirdit.in/shop/?cat=Accessories%20-%20Watch%20Sliders): 1 piece, $40
+- [Earrings](https://hirastore.techbirdit.in/shop?cat=Earrings): 95 pieces, $15–$295
+- [Necklaces](https://hirastore.techbirdit.in/shop?cat=Necklaces): 80 pieces, $50–$950
+- [Bangles & Bracelets](https://hirastore.techbirdit.in/shop?cat=Bangles%20%26%20Bracelets): 17 pieces, $65–$595
+- [Pendants](https://hirastore.techbirdit.in/shop?cat=Pendants): 16 pieces, $35–$255
+- [Ring](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Ring): 14 pieces, $30–$135
+- [Articles](https://hirastore.techbirdit.in/shop?cat=Articles): 13 pieces, $50–$750
+- [Toe Rings](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Toe%20Rings): 4 pieces, $25
+- [Ear Cuffs](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Ear%20Cuffs): 2 pieces, $15–$30
+- [Hair Accessories](https://hirastore.techbirdit.in/shop?cat=Hair%20Accessories): 2 pieces, $155–$1,100
+- [Hip Belts](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Hip%20Belts): 2 pieces, $600–$725
+- [Sets](https://hirastore.techbirdit.in/shop?cat=Sets): 2 pieces, $60–$225
+- [Anklets](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Anklets): 1 piece, $75
+- [Bags](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Bags): 1 piece, $500
+- [Charms](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Charms): 1 piece, $25
+- [Waist Keychain](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Waist%20Keychain): 1 piece, $345
+- [Watch Sliders](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Watch%20Sliders): 1 piece, $40

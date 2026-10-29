@@ -459,7 +459,7 @@ function writeSitemap(items) {
 
   const lines = [
     url('/', '1.0', 'weekly'),
-    url('/shop/', '0.9', 'weekly'),
+    url('/shop', '0.9', 'weekly'),
     url('/about/', '0.6', 'monthly'),
     url('/help/', '0.5', 'monthly'),
   ];
@@ -468,7 +468,7 @@ function writeSitemap(items) {
 
   // One entry per category, so the collection pages are crawled too.
   for (const cat of [...new Set(onSale.map(i => i.item_group).filter(Boolean))].sort()) {
-    lines.push(url(`/shop/?cat=${encodeURIComponent(cat)}`, '0.7', 'weekly'));
+    lines.push(url(`/shop?cat=${encodeURIComponent(cat)}`, '0.7', 'weekly'));
   }
 
   // Sold-out pieces are one-of-a-kind and will not come back; indexing them
@@ -537,14 +537,14 @@ function writeLlmsTxt(items) {
     '- Studio: San Jose, California, USA',
     '',
     '## Pages',
-    `- [Shop all jewelry](${SITE_URL}/shop/): the full catalogue with search, filters and sorting`,
+    `- [Shop all jewelry](${SITE_URL}/shop): the full catalogue with search, filters and sorting`,
     `- [Our story](${SITE_URL}/about/): who we are and how the pieces are made`,
     `- [Shipping, returns & size guide](${SITE_URL}/help/): ring, necklace and bangle size charts`,
     `- [Every piece on sale](${SITE_URL}/llms-full.txt): name, price, weight and link for each product`,
     '',
     '## Collections',
     ...groups.map(({ g, items: list }) =>
-      `- [${label(g)}](${SITE_URL}/shop/?cat=${encodeURIComponent(g)}): ${list.length} ${list.length === 1 ? 'piece' : 'pieces'}, ${range(list)}`),
+      `- [${label(g)}](${SITE_URL}/shop?cat=${encodeURIComponent(g)}): ${list.length} ${list.length === 1 ? 'piece' : 'pieces'}, ${range(list)}`),
     '',
   ];
   fs.writeFileSync(path.join(root, 'public/llms.txt'), head.join('\n'));

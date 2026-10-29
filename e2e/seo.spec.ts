@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
 import { feed } from './helpers';
 
 /**
@@ -24,8 +26,8 @@ test.describe('in the running app', () => {
   test('every page has its own title, description and canonical', async ({ page }) => {
     const pages: Array<[string, RegExp, string]> = [
       ['/', /^The Hira Store \| Everyday Fine Jewelry$/, `${SITE}/`],
-      ['/shop', /^Shop All Jewelry \| The Hira Store$/, `${SITE}/shop/`],
-      ['/shop?cat=Earrings', /^Earrings \| Handcrafted Jewelry \| The Hira Store$/, `${SITE}/shop/?cat=Earrings`],
+      ['/shop', /^Shop All Jewelry \| The Hira Store$/, `${SITE}/shop`],
+      ['/shop?cat=Earrings', /^Earrings \| Handcrafted Jewelry \| The Hira Store$/, `${SITE}/shop?cat=Earrings`],
       ['/about', /^Our Story \| The Hira Store$/, `${SITE}/about/`],
       ['/help', /^Shipping, Returns & Size Guide \| The Hira Store$/, `${SITE}/help/`],
     ];
@@ -104,11 +106,13 @@ test.describe('to a crawler that runs no JavaScript', () => {
     }
   });
 
-  test('the shop page links to every product on sale', async ({ request, baseURL }) => {
-    const items = await feed(baseURL!);
-    const html = await (await request.get('/shop/')).text();
-    const linked = new Set([...html.matchAll(/href="\/product\/([^/"]+)\/"/g)].map(m => decodeURIComponent(m[1])));
-    expect([...items.map(i => i.name)].filter(n => !linked.has(n))).toEqual([]);
+  test('/shop is left to the app, so the deploy check gets a 200 and not a redirect', async ({ request }) => {
+    // nginx answers a path that is a directory in dist/ with a 301; the
+    // production deploy requires /shop to answer 200 and rolls back otherwise.
+    expect(fs.existsSync(path.join('dist', 'shop')), 'dist/shop must not exist').toBe(false);
+    const res = await request.get('/shop', { maxRedirects: 0 });
+    expect(res.status()).toBe(200);
+    expect(await res.text()).toContain('<div id="root">');
   });
 
   test('the home page carries the organisation and site search', async ({ request }) => {

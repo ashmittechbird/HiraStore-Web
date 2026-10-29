@@ -34,15 +34,22 @@ const ACCESSORY_PREFIX = 'Accessories - ';
 /**
  * Absolute URL for a path on the site.
  *
- * Every indexable page except the home page is canonical *with* a trailing
- * slash. The build writes each one as <path>/index.html, and nginx answers a
- * request for the bare path with a 301 to the slashed one — so the slashed URL
- * is the one that returns 200, and a canonical must never point at a redirect.
+ * Pages the build prerenders (products, /about, /help) are canonical *with* a
+ * trailing slash. The build writes each one as <path>/index.html, and nginx
+ * answers a request for the bare path with a 301 to the slashed one — so the
+ * slashed URL is the one that returns 200, and a canonical must never point at
+ * a redirect.
+ *
+ * /shop is not prerendered (see scripts/prerender.mjs), so it is served by the
+ * app at the bare path and is canonical without the slash.
  */
+const APP_SERVED = new Set(['/shop']);
+
 export function canonicalUrl(pathname, search = '') {
   let p = pathname || '/';
   if (!p.startsWith('/')) p = '/' + p;
-  if (!p.endsWith('/')) p += '/';
+  if (APP_SERVED.has(p.replace(/\/+$/, ''))) p = p.replace(/\/+$/, '');
+  else if (!p.endsWith('/')) p += '/';
   return SITE_URL + p + (search || '');
 }
 

@@ -327,7 +327,12 @@ empty page. Three things make it readable:
 
 nginx serves the static pages through `try_files $uri $uri/ /index.html`, which
 answers `/product/X` with a 301 to `/product/X/` — so canonical URLs and the
-sitemap use the trailing slash.
+sitemap use the trailing slash for products, `/about/` and `/help/`.
+
+`/shop` is the exception: it is not prerendered, and its canonical is `/shop`
+with no slash. The production deploy checks that `/shop` answers 200 and rolls
+back otherwise, and a `dist/shop/` directory would make nginx answer 301. Don't
+add a prerendered shop page without changing that check (or nginx) first.
 
 Note that nginx sends every path *beginning* with `/app` to Frappe, not just
 `/app` and `/app/…`. That is why the touch icon is `icon-180.png`, and why no

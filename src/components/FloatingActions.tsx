@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createBooking, getBookingSlots } from '@/lib/backend';
 import { whatsappLink, useSocialLinks, FALLBACK_SLOTS } from '@/lib/contact';
 import { asset } from '@/lib/config';
@@ -19,6 +20,7 @@ function todayISO() {
 }
 
 export default function FloatingActions() {
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [slots, setSlots] = useState<string[]>(FALLBACK_SLOTS);
   const [sending, setSending] = useState(false);
@@ -102,6 +104,10 @@ export default function FloatingActions() {
     }
     setSending(false);
   }
+
+  // Shoppers' contact buttons have no place over the admin panel, where they
+  // sat on top of its Save buttons.
+  if (pathname.startsWith('/admin')) return null;
 
   return (
     <>

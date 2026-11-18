@@ -24,7 +24,7 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - [Every piece on sale](https://hirastore.techbirdit.in/llms-full.txt): name, price, weight and link for each product
 
 ## Collections
-- [Earrings](https://hirastore.techbirdit.in/shop?cat=Earrings): 95 pieces, $15–$295
+- [Earrings](https://hirastore.techbirdit.in/shop?cat=Earrings): 96 pieces, $15–$295
 - [Necklaces](https://hirastore.techbirdit.in/shop?cat=Necklaces): 80 pieces, $50–$950
 - [Bangles & Bracelets](https://hirastore.techbirdit.in/shop?cat=Bangles%20%26%20Bracelets): 17 pieces, $65–$595
 - [Pendants](https://hirastore.techbirdit.in/shop?cat=Pendants): 16 pieces, $35–$255
@@ -34,10 +34,10 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - [Ear Cuffs](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Ear%20Cuffs): 2 pieces, $15–$30
 - [Hair Accessories](https://hirastore.techbirdit.in/shop?cat=Hair%20Accessories): 2 pieces, $155–$1,100
 - [Hip Belts](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Hip%20Belts): 2 pieces, $600–$725
-- [Sets](https://hirastore.techbirdit.in/shop?cat=Sets): 2 pieces, $60–$225
 - [Anklets](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Anklets): 1 piece, $75
 - [Bags](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Bags): 1 piece, $500
 - [Charms](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Charms): 1 piece, $25
+- [Sets](https://hirastore.techbirdit.in/shop?cat=Sets): 1 piece, $225
 - [Waist Keychain](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Waist%20Keychain): 1 piece, $345
 - [Watch Sliders](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Watch%20Sliders): 1 piece, $40
 
@@ -94,6 +94,7 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - [Two-tone Nandi earrings](https://hirastore.techbirdit.in/product/THSE083/) (THSE083): $165, 34 g
 - [Gold tone Silver earrings with stone details](https://hirastore.techbirdit.in/product/THSE085/) (THSE085): $185, 31.8 g
 - [Silver earrings with pink stone details Chandbali style](https://hirastore.techbirdit.in/product/THSE089/) (THSE089): $95, 29 g
+- [Silver deer motif earrings with green stones and pearl drops](https://hirastore.techbirdit.in/product/THSE090/) (THSE090): $60
 - [Earrings THSE093](https://hirastore.techbirdit.in/product/THSE093/) (THSE093): $75
 - [Earrings THSE094](https://hirastore.techbirdit.in/product/THSE094/) (THSE094): $200
 - [Green stone earrings](https://hirastore.techbirdit.in/product/THSE095/) (THSE095): $50
@@ -318,11 +319,6 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - [Majestic Hip belt in gold finish to top off your elegant sarees or lehengas on any grand occasion](https://hirastore.techbirdit.in/product/THSHB001/) (THSHB001): $725, 188 g
 - [Majestic Hip belt in gold finish to top off your elegant sarees or lehengas on any grand occasion](https://hirastore.techbirdit.in/product/THSHB002/) (THSHB002): $600, 157.61 g
 
-### Sets
-
-- [Pendant earrings set](https://hirastore.techbirdit.in/product/THSE090/) (THSE090): $60
-- [Pendant Earrings set](https://hirastore.techbirdit.in/product/THSE092/) (THSE092): $225
-
 ### Anklets
 
 - [Pair of dainty silver anklets](https://hirastore.techbirdit.in/product/THSA004/) (THSA004): $75, 16 g
@@ -334,6 +330,10 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 ### Charms
 
 - [Pandora charms you can add to your collection](https://hirastore.techbirdit.in/product/THSC001-2/) (THSC001-2): $25
+
+### Sets
+
+- [Pendant Earrings set](https://hirastore.techbirdit.in/product/THSE092/) (THSE092): $225
 
 ### Waist Keychain
 

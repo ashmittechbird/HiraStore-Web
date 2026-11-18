@@ -24,7 +24,7 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - [Every piece on sale](https://hirastore.techbirdit.in/llms-full.txt): name, price, weight and link for each product
 
 ## Collections
-- [Earrings](https://hirastore.techbirdit.in/shop?cat=Earrings): 95 pieces, $15–$295
+- [Earrings](https://hirastore.techbirdit.in/shop?cat=Earrings): 96 pieces, $15–$295
 - [Necklaces](https://hirastore.techbirdit.in/shop?cat=Necklaces): 80 pieces, $50–$950
 - [Bangles & Bracelets](https://hirastore.techbirdit.in/shop?cat=Bangles%20%26%20Bracelets): 17 pieces, $65–$595
 - [Pendants](https://hirastore.techbirdit.in/shop?cat=Pendants): 16 pieces, $35–$255
@@ -34,9 +34,9 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - [Ear Cuffs](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Ear%20Cuffs): 2 pieces, $15–$30
 - [Hair Accessories](https://hirastore.techbirdit.in/shop?cat=Hair%20Accessories): 2 pieces, $155–$1,100
 - [Hip Belts](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Hip%20Belts): 2 pieces, $600–$725
-- [Sets](https://hirastore.techbirdit.in/shop?cat=Sets): 2 pieces, $60–$225
 - [Anklets](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Anklets): 1 piece, $75
 - [Bags](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Bags): 1 piece, $500
 - [Charms](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Charms): 1 piece, $25
+- [Sets](https://hirastore.techbirdit.in/shop?cat=Sets): 1 piece, $225
 - [Waist Keychain](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Waist%20Keychain): 1 piece, $345
 - [Watch Sliders](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Watch%20Sliders): 1 piece, $40

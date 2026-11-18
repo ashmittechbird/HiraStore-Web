@@ -8,6 +8,7 @@ import ScrollToTop from './components/ScrollToTop'
 import Footer from './components/Footer'
 import DemoBadge from './components/DemoBadge'
 import FloatingActions from './components/FloatingActions'
+import Toaster from './components/Toaster'
 import Home from './app/page'
 import Shop from './app/shop/page'
 import Cart from './app/cart/page'
@@ -75,6 +76,7 @@ export default function App() {
       </main>
       <Footer />
       <FloatingActions />
+      <Toaster />
       <DemoBadge />
     </BrowserRouter>
     </FrappeProvider>

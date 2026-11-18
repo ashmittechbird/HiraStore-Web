@@ -1,0 +1,141 @@
+import { test, expect, type Page } from '@playwright/test';
+import { ADMIN, apiSession, call, freshStorage, signIn } from './helpers';
+import shopOrder from '../src/data/shop-order.json';
+
+/** What a shopper sees first, and what they're told when the cart changes. */
+
+test.beforeEach(async ({ page }) => { await freshStorage(page); });
+
+const codes = (page: Page) =>
+  page.getByRole('list', { name: 'Products' }).getByRole('listitem').evaluateAll(cards => cards.map(c => c.getAttribute('data-id')));
+
+test.describe('cart notifications', () => {
+  test('adding to the cart says so, with a way to the cart', async ({ page }) => {
+    await page.goto('/product/THSE001');
+    await page.getByRole('button', { name: /^Add to Cart/ }).first().click();
+    const note = page.getByRole('status').filter({ hasText: 'Added to cart' });
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('Pure silver earrings with pink meenakari details');
+    await note.getByRole('link', { name: 'View cart' }).click();
+    await expect(page).toHaveURL(/\/cart$/);
+  });
+
+  test('removing from the cart says so, and Undo puts it back', async ({ page }) => {
+    await page.goto('/product/THSE001');
+    await page.getByRole('button', { name: /^Add to Cart/ }).first().click();
+    await page.goto('/cart');
+    await page.getByRole('button', { name: 'Remove' }).click();
+    const note = page.getByRole('status').filter({ hasText: 'Removed from cart' });
+    await expect(note).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0);
+    await note.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(1);
+  });
+
+  test('adding from a shop card says so too', async ({ page }) => {
+    await page.goto('/shop');
+    const first = page.getByRole('list', { name: 'Products' }).getByRole('listitem').first();
+    await first.hover();
+    await first.getByRole('button', { name: /Add to Cart/i }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Added to cart' })).toBeVisible();
+  });
+});
+
+test.describe('which pieces a section opens on', () => {
+  for (const section of ['All', 'Earrings', 'Necklaces']) {
+    test(`${section} opens on its hand-picked pieces`, async ({ page }) => {
+      await page.goto(section === 'All' ? '/shop' : `/shop?cat=${encodeURIComponent(section)}`);
+      await expect(page.getByRole('list', { name: 'Products' }).getByRole('listitem').first()).toBeVisible();
+      const lead = (shopOrder as Record<string, string[]>)[section].slice(0, 10);
+      expect((await codes(page)).slice(0, 10)).toEqual(lead);
+    });
+  }
+
+  test('Shop Order: a piece pinned in Earrings leads Earrings, and All is left alone', async ({ page, baseURL }) => {
+    const code = 'THSE157';   // not in the built-in Earrings picks
+    const admin = await apiSession(baseURL!, ADMIN);
+    try {
+      await signIn(page, { email: ADMIN.usr, password: ADMIN.pwd });
+      await page.goto('/admin');
+      await page.locator('.sb-nav').getByRole('button', { name: /^Shop Order/ }).click();
+      await page.getByRole('tab', { name: 'Earrings' }).click();
+      await expect(page.getByText('Built-in picks')).toBeVisible();
+
+      await page.getByRole('searchbox', { name: 'Find a piece to pin' }).fill(code);
+      await page.getByRole('list', { name: 'Other pieces' }).getByRole('button', { name: 'Pin' }).click();
+      const up = page.getByRole('button', { name: `Move ${code} up` });
+      while (await up.isEnabled()) await up.click();
+      await expect(page.getByRole('list', { name: 'Pinned pieces' }).getByRole('listitem').first()).toContainText(code);
+
+      await Promise.all([
+        page.waitForResponse(r => r.url().includes('save_store_settings') && r.ok()),
+        page.getByRole('button', { name: 'Save order' }).click(),
+      ]);
+      await expect(page.getByText('Arranged by you')).toBeVisible();
+
+      // Shoppers: first in Earrings…
+      await page.goto('/shop?cat=Earrings');
+      await expect(page.getByRole('list', { name: 'Products' }).getByRole('listitem').first()).toHaveAttribute('data-id', code);
+      // …and All still opens on its own picks.
+      await page.goto('/shop');
+      await expect(page.getByRole('list', { name: 'Products' }).getByRole('listitem').first())
+        .toHaveAttribute('data-id', (shopOrder as Record<string, string[]>).All[0]);
+
+      // Reset puts the built-in picks back.
+      await page.goto('/admin');
+      await page.locator('.sb-nav').getByRole('button', { name: /^Shop Order/ }).click();
+      await page.getByRole('tab', { name: 'Earrings' }).click();
+      await page.getByRole('button', { name: 'Reset this section' }).click();
+      await Promise.all([
+        page.waitForResponse(r => r.url().includes('save_store_settings') && r.ok()),
+        page.getByRole('button', { name: 'Save order' }).click(),
+      ]);
+      await page.goto('/shop?cat=Earrings');
+      await expect(page.getByRole('list', { name: 'Products' }).getByRole('listitem').first())
+        .toHaveAttribute('data-id', (shopOrder as Record<string, string[]>).Earrings[0]);
+    } finally {
+      await call(admin, 'hira.api.settings.save_store_settings', { changes: JSON.stringify({ shop_order: { Earrings: null } }) });
+      await admin.dispose();
+    }
+  });
+
+  test('★ in the product list features a piece on the homepage in one tap', async ({ page, baseURL }) => {
+    const code = 'THSE157';
+    const admin = await apiSession(baseURL!, ADMIN);
+    const featured = async () => (await call(admin, 'frappe.client.get_value', {
+      doctype: 'Item', filters: code, fieldname: 'custom_is_featured',
+    })).body.message.custom_is_featured;
+    const before = await featured();
+    try {
+      await signIn(page, { email: ADMIN.usr, password: ADMIN.pwd });
+      await page.goto('/admin');
+      await page.locator('.sb-nav').getByRole('button', { name: /^Products/ }).click();
+      await page.getByRole('textbox', { name: 'Search products…' }).fill(code);
+      const star = page.locator('.prod-card').first().getByRole('button', { name: /^Feature .* on the homepage$/ });
+      await star.click();
+      await expect.poll(featured).toBe(before ? 0 : 1);
+      await expect(star).toHaveAttribute('aria-pressed', before ? 'false' : 'true');
+    } finally {
+      await call(admin, 'frappe.client.set_value', { doctype: 'Item', name: code, fieldname: 'custom_is_featured', value: before || 0 });
+      await admin.dispose();
+    }
+  });
+});
+
+test.describe('catalogue corrections', () => {
+  test('the deer motif earrings are earrings, not a set', async ({ page }) => {
+    await page.goto('/product/THSE090');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Silver deer motif earrings with green stones and pearl drops');
+    await expect(page.getByRole('link', { name: 'Earrings' }).first()).toBeVisible();
+  });
+
+  test('the pearl studs photo stands upright', async ({ request }) => {
+    const res = await request.get('/catalog_images/THSE049.jpeg');
+    const buf = await res.body();
+    // JPEG SOF0/SOF2 marker carries height then width.
+    let i = 2;
+    while (i < buf.length && !(buf[i] === 0xff && (buf[i + 1] === 0xc0 || buf[i + 1] === 0xc2))) i++;
+    const height = buf.readUInt16BE(i + 5), width = buf.readUInt16BE(i + 7);
+    expect(height).toBeGreaterThan(width);
+  });
+});

@@ -5,10 +5,11 @@ import {
 } from '@/lib/frappe';
 import { HOME_URL } from '@/lib/config';
 import { imageUrl } from '@/lib/api';
-import { call, csrfToken, detectMode, db, cacheHomepageConfig, cachedHomepageConfig, getHomepageConfig, isMissingMethod, listBookings, setBookingStatus, bookingWhatsappLink, listCoupons } from '@/lib/backend';
+import { call, csrfToken, detectMode, db, cacheHomepageConfig, cachedHomepageConfig, getHomepageConfig, isMissingMethod, mergeSettings, listBookings, setBookingStatus, bookingWhatsappLink, listCoupons } from '@/lib/backend';
 import type { BookingRow, HomepageConfig } from '@/lib/backend';
 import { socialLinks, DEFAULT_IG_POSTS } from '@/lib/contact';
 import type { Mode } from '@/lib/backend';
+import ShopOrder from './ShopOrder';
 import './admin.css';
 
 // ─── TYPES ───────────────────────────────────────────────────────────
@@ -19,11 +20,11 @@ interface Customer { name: string; customer_name?: string; customer_type?: strin
 interface Coupon { name: string; coupon_code?: string; minimum_amount?: number; valid_from?: string; valid_upto?: string; description?: string; discount_percentage?: number; pricing_rule?: string; }
 interface Addr { address_line1?: string; address_line2?: string; city?: string; state?: string; pincode?: string; country?: string; phone?: string; email_id?: string; address_type?: string; }
 interface Toasty { id: number; msg: string; type: 'success' | 'error' | 'info'; }
-type PageId = 'dashboard' | 'products' | 'orders' | 'customers' | 'bookings' | 'homepage' | 'offers' | 'settings';
+type PageId = 'dashboard' | 'products' | 'shoporder' | 'orders' | 'customers' | 'bookings' | 'homepage' | 'offers' | 'settings';
 
 // ─── CONSTANTS ────────────────────────────────────────────────────────
 const STATUSES = ['Draft', 'To Deliver and Bill', 'To Bill', 'To Deliver', 'Completed', 'Cancelled'];
-const PAGE_TITLES: Record<PageId, string> = { dashboard: 'Dashboard', products: 'Products', orders: 'Orders', customers: 'Customers', bookings: 'Video Call Requests', homepage: 'Homepage Sections', offers: 'Offers & Coupons', settings: 'Settings' };
+const PAGE_TITLES: Record<PageId, string> = { dashboard: 'Dashboard', products: 'Products', shoporder: 'Shop Order', orders: 'Orders', customers: 'Customers', bookings: 'Video Call Requests', homepage: 'Homepage Sections', offers: 'Offers & Coupons', settings: 'Settings' };
 
 // ─── HELPERS ──────────────────────────────────────────────────────────
 /**
@@ -393,7 +394,9 @@ export default function AdminPage() {
 
   // ── SDK DATA HOOKS ──
   // Each args object is memoized so SWR doesn't refetch on every render (was causing an infinite re-render loop).
-  const ITEM_FIELDS = ['name', 'item_name', 'standard_rate', 'item_group', 'image', 'custom_item_images', 'custom_material', 'custom_short_description', 'description', 'weight_per_unit'];
+  // custom_is_featured used to be missing here, so the edit form always opened
+  // with "Featured" off — and saving any product quietly un-featured it.
+  const ITEM_FIELDS = ['name', 'item_name', 'standard_rate', 'item_group', 'image', 'custom_item_images', 'custom_material', 'custom_short_description', 'custom_is_featured', 'description', 'weight_per_unit'];
   const productsArgs = useMemo(() => (authed ? { fields: ITEM_FIELDS as any, limit: 500 } : undefined), [authed]);
   const { data: allProducts = [], isLoading: prodLoading, mutate: reloadProducts } = useFrappeGetDocList<Item>('Item', productsArgs);
 
@@ -585,6 +588,18 @@ export default function AdminPage() {
     setProdSaving(false);
   }
 
+  /** ★ on a product: Featured on the homepage, without opening the editor. */
+  async function toggleFeatured(item: Item) {
+    const on = !item.custom_is_featured;
+    try {
+      await updateDoc('Item', item.name, { custom_is_featured: on ? 1 : 0 });
+      toast(on ? `★ ${item.item_name || item.name} is featured on the homepage` : `${item.item_name || item.name} is no longer featured`, 'success');
+      reloadProducts();
+    } catch (e: any) {
+      toast('Could not change it: ' + (e?.message || e), 'error');
+    }
+  }
+
   function delProd(item: Item) {
     setConfirmDlg({
       title: `Delete "${item.item_name || item.name}"?`, msg: 'This will permanently remove the product from ERPNext.', onOk: async () => {
@@ -650,7 +665,7 @@ export default function AdminPage() {
 
     // With no backend, this browser's copy is what the storefront reads.
     if ((await detectMode()) === 'demo') {
-      cacheHomepageConfig({ ...(cachedHomepageConfig() || { ml: [], na: [] }), ...changes });
+      cacheHomepageConfig(mergeSettings(cachedHomepageConfig() || { ml: [], na: [] }, changes));
       toast(done, 'success');
       setHpSaving(false);
       return;
@@ -673,7 +688,7 @@ export default function AdminPage() {
     // A backend from before hira.api.settings: publish the file it reads
     // instead, merged into the latest copy so other sections survive.
     const latest = (await getHomepageConfig(true).catch(() => null)) || cachedHomepageConfig() || { ml: [], na: [] };
-    const next: HomepageConfig = { ...latest, ...changes };
+    const next = mergeSettings(latest, changes);
     const config = JSON.stringify(next);
     cacheHomepageConfig(next);
 
@@ -854,6 +869,7 @@ export default function AdminPage() {
               <SbItem icon={I.grid} label="Dashboard" active={page === 'dashboard'} onClick={() => nav('dashboard')} />
               <div className="sb-section">Catalog</div>
               <SbItem icon={I.tag} label="Products" active={page === 'products'} onClick={() => nav('products')} />
+              <SbItem icon={I.list} label="Shop Order" active={page === 'shoporder'} onClick={() => nav('shoporder')} />
               <SbItem icon={I.home} label="Homepage" active={page === 'homepage'} onClick={() => nav('homepage')} />
               <SbItem icon={I.order} label="Orders" active={page === 'orders'} badge={pendingCount || undefined} onClick={() => nav('orders')} />
               <div className="sb-section">CRM</div>
@@ -914,6 +930,9 @@ export default function AdminPage() {
                 </div>
               </>}
 
+              {/* ── SHOP ORDER ── */}
+              {page === 'shoporder' && <ShopOrder saving={hpSaving} publish={publishSettings} />}
+
               {/* ── PRODUCTS ── */}
               {page === 'products' && <>
                 <div className="toolbar">
@@ -935,7 +954,9 @@ export default function AdminPage() {
                           <div className="prod-footer">
                             <div className="prod-price">${(p.standard_rate || 0).toFixed(2)}</div>
                             <div className="prod-actions">
-                              {p.custom_is_featured ? <span style={{ fontSize: 14, padding: '4px 6px', background: 'var(--amber-bg)', borderRadius: 'var(--r-sm)', color: 'var(--amber)' }}>★</span> : null}
+                              <button type="button" className={`star-btn${p.custom_is_featured ? ' on' : ''}`} aria-pressed={!!p.custom_is_featured}
+                                title={p.custom_is_featured ? 'Featured on the homepage — tap to remove' : 'Feature on the homepage'}
+                                aria-label={`Feature ${p.item_name || p.name} on the homepage`} onClick={() => toggleFeatured(p)}>{p.custom_is_featured ? '★' : '☆'}</button>
                               <button type="button" className="edit-btn" onClick={() => openEdit(p)}>{I.edit}</button>
                               <button type="button" className="del-btn" onClick={() => delProd(p)}>{I.trash}</button>
                             </div>
@@ -953,7 +974,8 @@ export default function AdminPage() {
                         <td><div className="td-name">{p.item_name || p.name}</div><div className="td-sub">{p.custom_material || ''}</div></td>
                         <td><span className="badge badge-gray">{p.item_group || '-'}</span></td>
                         <td style={{ fontVariantNumeric: 'tabular-nums', fontSize: 15 }}>${(p.standard_rate || 0).toFixed(2)}</td>
-                        <td>{p.custom_is_featured ? <span className="badge badge-amber">★ Featured</span> : <span className="badge badge-gray">Standard</span>}</td>
+                        <td><button type="button" className={`star-btn${p.custom_is_featured ? ' on' : ''}`} aria-pressed={!!p.custom_is_featured}
+                          aria-label={`Feature ${p.item_name || p.name} on the homepage`} onClick={() => toggleFeatured(p)}>{p.custom_is_featured ? '★ Featured' : '☆ Feature'}</button></td>
                         <td><div style={{ display: 'flex', gap: 6 }}><button type="button" className="btn btn-outline btn-sm" onClick={() => openEdit(p)}>Edit</button><button type="button" className="btn btn-danger btn-sm" onClick={() => delProd(p)}>Delete</button></div></td>
                       </tr>
                     ))}</tbody>

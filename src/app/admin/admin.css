@@ -217,3 +217,34 @@
   .form-grid{grid-template-columns:1fr}
   .form-group.full{grid-column:1}
 }
+
+/* ── Shop Order ── */
+.so{max-width:920px}
+.so-intro{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:16px}
+.so-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.so-tab{border:1px solid var(--border);background:var(--surface);color:var(--text2);border-radius:999px;padding:7px 14px;font:inherit;font-size:12.5px;cursor:pointer;transition:.15s}
+.so-tab:hover{border-color:var(--gold)}
+.so-tab.on{background:var(--dark);border-color:var(--dark);color:#fff}
+.so-tab.edited::after{content:'•';color:var(--gold);margin-left:6px}
+.so-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 10px;flex-wrap:wrap}
+.so-head h3{font-size:14px;font-weight:600;color:var(--text)}
+.so-head h3 span{font-weight:400;color:var(--text3);margin-left:6px}
+.so-search{max-width:260px;margin:0}
+.so-empty{font-size:13px;color:var(--text3);padding:14px;border:1px dashed var(--border);border-radius:var(--r)}
+.so-list{list-style:none;display:flex;flex-direction:column;gap:6px;padding:0;margin:0}
+.so-row{display:flex;align-items:center;gap:12px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm)}
+.so-row.pinned{border-color:var(--gold-l);background:var(--gold-xl)}
+.so-row img{width:48px;height:48px;object-fit:cover;border-radius:6px;flex-shrink:0;border:1px solid var(--border)}
+.so-pos{width:24px;text-align:center;font-weight:700;color:var(--gold-d);font-variant-numeric:tabular-nums;flex-shrink:0}
+.so-name{flex:1;min-width:0;font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so-name small{display:block;font-size:11px;color:var(--text3);font-family:var(--font-num,monospace)}
+.so-actions{display:flex;gap:6px;flex-shrink:0}
+.so-more{margin-top:10px}
+.so-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;margin-top:22px;padding:14px 0;background:var(--bg);border-top:1px solid var(--border)}
+.so-bar-gap{flex:1}
+@media(max-width:768px){.so-row{flex-wrap:wrap}.so-actions{width:100%;justify-content:flex-end}.so-search{max-width:none;width:100%}}
+
+/* ★ Featured on the homepage, one tap from the product list */
+.star-btn{border:1px solid var(--border);background:var(--surface);color:var(--text3);border-radius:var(--r-sm);padding:4px 8px;font:inherit;font-size:13px;line-height:1;cursor:pointer;transition:.15s;white-space:nowrap}
+.star-btn:hover{border-color:var(--amber);color:var(--amber)}
+.star-btn.on{background:var(--amber-bg);border-color:transparent;color:var(--amber)}

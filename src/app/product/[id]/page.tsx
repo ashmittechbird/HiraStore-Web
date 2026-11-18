@@ -3,6 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { getStorefrontItem } from '@/lib/backend';
 import { useCart } from '@/store/cart';
 import { useWishlist } from '@/store/wishlist';
+import { notify } from '@/store/notify';
 import { itemImage, itemImages, itemPrice, itemName, itemCategory } from '@/lib/api';
 import { categoryHref } from '@/lib/categories';
 import { useSeo, type Seo } from '@/lib/seo';
@@ -80,7 +81,6 @@ export default function ProductPage() {
   const [zoomed, setZoomed] = useState(false);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const [toast, setToast] = useState('');
   const navigate = useNavigate();
   const wishToggle = useWishlist(s => s.toggle);
   const wishHas = useWishlist(s => s.has);
@@ -89,11 +89,6 @@ export default function ProductPage() {
   const cartItems = useCart(s => s.items);
 
   useEffect(() => { setActiveIdx(0); }, [id]);
-
-  function showToast(msg: string) {
-    setToast(msg);
-    setTimeout(() => setToast(''), 2500);
-  }
 
   function handleAdd() {
     if (!item) return;
@@ -107,7 +102,6 @@ export default function ProductPage() {
     });
     if (qty > 1) useCart.getState().updateQty(itemId, qty);
     setAdded(true);
-    showToast('Added to cart!');
     setTimeout(() => setAdded(false), 2000);
   }
 
@@ -139,7 +133,7 @@ export default function ProductPage() {
       price: itemPrice(item as Parameters<typeof itemPrice>[0]),
       image: itemImage(item as Parameters<typeof itemImage>[0]),
     });
-    showToast(wasWished ? 'Removed from wishlist' : 'Added to wishlist!');
+    notify(wasWished ? 'Removed from wishlist' : 'Added to wishlist', itemName(item as Parameters<typeof itemName>[0]), wasWished ? undefined : { label: 'View', to: '/wishlist' });
   }
 
   if (loading) return (
@@ -273,7 +267,7 @@ export default function ProductPage() {
                 <span className="incart-num">{cartQty}</span>
                 <span className="incart-label">in cart</span>
               </div>
-              <button type="button" className="incart-btn" onClick={() => { addItem({ id: itemId, name, category, price, image: images[0] }); showToast('Added!'); }}>+</button>
+              <button type="button" className="incart-btn" onClick={() => addItem({ id: itemId, name, category, price, image: images[0] })}>+</button>
             </div>
           ) : (
             /* Qty selector + add button when not in cart */
@@ -324,7 +318,6 @@ export default function ProductPage() {
       </div>
 
       {/* Toast */}
-      <div className={`toast${toast ? ' show' : ''}`}>{toast}</div>
 
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap');
@@ -408,8 +401,6 @@ export default function ProductPage() {
         .trust-item { display:flex;align-items:center;gap:7px;font-size:11px;color:#6b8b91; }
 
         /* Toast */
-        .toast { position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#005969;color:#fff;padding:12px 24px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transition:all .3s;z-index:9999;pointer-events:none;white-space:nowrap; }
-        .toast.show { opacity:1;transform:translateX(-50%) translateY(0); }
 
         /* Skeleton */
         .skel { background:linear-gradient(90deg,#ddeef1 25%,#f0f8f9 50%,#ddeef1 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:12px; }

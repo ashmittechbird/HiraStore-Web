@@ -377,6 +377,7 @@ fs.writeFileSync(path.join(root, 'src/data/catalog.json'), JSON.stringify(items)
 writeSitemap(items);
 writeLlmsTxt(items);
 writePhotoVersions();
+writeShopOrder(items);
 
 const named = items.filter(i => i.custom_short_description).length;
 const weighed = items.filter(i => i.weight_per_unit > 0).length;
@@ -601,4 +602,41 @@ function writePhotoVersions() {
   }
   fs.writeFileSync(path.join(root, 'src/data/photo-widths.json'), JSON.stringify(widths));
   console.log(`  card-size copies: ${Object.keys(widths).length}`);
+}
+
+/**
+ * The pieces each shop section opens on (catalog_images/shop-order.json).
+ *
+ * Checked here rather than trusted: a code that has sold out or been mistyped
+ * is dropped with a warning, so the shop never reserves a top spot for a piece
+ * it can't show. Unknown section names fail the build — they'd silently do
+ * nothing.
+ */
+function writeShopOrder(items) {
+  const file = path.join(root, 'catalog_images', 'shop-order.json');
+  const out = path.join(root, 'src/data/shop-order.json');
+  if (!fs.existsSync(file)) {
+    fs.writeFileSync(out, '{}');
+    return;
+  }
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const onSale = new Map(items.filter(i => !i.disabled).map(i => [i.name, i.item_group]));
+  const groups = new Set(onSale.values());
+  const order = {};
+  for (const [section, codes] of Object.entries(raw)) {
+    if (section.startsWith('_')) continue;
+    if (section !== 'All' && !groups.has(section)) {
+      console.error(`shop-order.json: no category called "${section}". Use one of: All, ${[...groups].sort().join(', ')}`);
+      process.exit(1);
+    }
+    const kept = [];
+    for (const code of codes) {
+      if (!onSale.has(code)) console.warn(`  shop-order: ${code} is not on sale; skipped in "${section}"`);
+      else if (section !== 'All' && onSale.get(code) !== section) console.warn(`  shop-order: ${code} is in "${onSale.get(code)}", not "${section}"; skipped`);
+      else if (!kept.includes(code)) kept.push(code);
+    }
+    order[section] = kept;
+  }
+  fs.writeFileSync(out, JSON.stringify(order));
+  console.log(`  shop order: ${Object.keys(order).length} sections lead with hand-picked pieces`);
 }

@@ -826,6 +826,28 @@ export interface HomepageConfig {
   ig?: string[];
   /** Settings → Social Media. Absent entries fall back to the store's own accounts (lib/contact.ts). */
   social?: SocialLinks;
+  /**
+   * Admin → Shop Order: pinned item codes per shop section (lib/shopOrder.ts).
+   * When saving, a section set to null goes back to the built-in picks.
+   */
+  shop_order?: Record<string, string[] | null>;
+}
+
+/**
+ * Apply a save to a settings object the way the backend does: only the
+ * sections given change, and shop_order merges section by section.
+ */
+export function mergeSettings(base: HomepageConfig, changes: Partial<HomepageConfig>): HomepageConfig {
+  const next: HomepageConfig = { ...base, ...changes };
+  if (changes.shop_order) {
+    const order = { ...(base.shop_order || {}) };
+    for (const [section, codes] of Object.entries(changes.shop_order)) {
+      if (codes === null) delete order[section];
+      else order[section] = codes;
+    }
+    next.shop_order = order;
+  }
+  return next;
 }
 
 export interface SocialLinks {

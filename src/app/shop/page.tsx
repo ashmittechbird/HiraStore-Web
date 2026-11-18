@@ -8,6 +8,8 @@ import { categoriesOf, ACCESSORY_PREFIX } from '@/lib/categories';
 import { asset } from '@/lib/config';
 import { useSeo } from '@/lib/seo';
 import { breadcrumbLd, displayCategory } from '@/lib/structuredData.mjs';
+import { pinnedFor, sortFeatured, type ShopOrder } from '@/lib/shopOrder';
+import { cachedHomepageConfig } from '@/lib/backend';
 
 const SITE_IMAGES = asset('site-images');
 
@@ -240,6 +242,15 @@ function ShopContent() {
   /** The accessory currently filtered on, if any — keeps its row open. */
   const accessorySelected = category.startsWith(ACCESSORY_PREFIX) ? category : '';
 
+  // The store's arrangement (Admin → Shop Order), from the settings the footer
+  // loads; until they arrive, the copy cached on this device.
+  const [savedOrder, setSavedOrder] = useState<ShopOrder | undefined>(() => cachedHomepageConfig()?.shop_order);
+  useEffect(() => {
+    const update = () => setSavedOrder(cachedHomepageConfig()?.shop_order);
+    window.addEventListener('hs_social_updated', update);
+    return () => window.removeEventListener('hs_social_updated', update);
+  }, []);
+
   // Derived: filter + sort. useMemo avoids the setState-in-effect render loop.
   const filtered = useMemo(() => {
     let result = [...allProducts];
@@ -257,14 +268,12 @@ function ShopContent() {
     if (sort === 'price-asc') result.sort((a,b) => itemPrice(a as Parameters<typeof itemPrice>[0]) - itemPrice(b as Parameters<typeof itemPrice>[0]));
     else if (sort === 'price-desc') result.sort((a,b) => itemPrice(b as Parameters<typeof itemPrice>[0]) - itemPrice(a as Parameters<typeof itemPrice>[0]));
     else if (sort === 'name-asc') result.sort((a,b) => itemName(a as Parameters<typeof itemName>[0]).localeCompare(itemName(b as Parameters<typeof itemName>[0])));
-    // Featured order: the pieces the sheet actually described come first.
-    // Ninety-odd have no description, so their name is generated from category
-    // and code — "Necklace THSN117" — and a grid that opens on those reads like
-    // a database export. Sorting is stable, so within each half the feed's own
-    // order (newest first) is untouched.
-    else result.sort((a, b) => isDescribed(b) - isDescribed(a));
+    // Featured: the section's pinned pieces (Admin → Shop Order, else the
+    // built-in picks), then described pieces, then newest. See lib/shopOrder.
+    else result = sortFeatured(result, pinnedFor(category, savedOrder),
+      p => itemId(p as Parameters<typeof itemId>[0]), p => isDescribed(p) === 1);
     return result;
-  }, [allProducts, category, search, sort]);
+  }, [allProducts, category, search, sort, savedOrder]);
 
   // Reset pagination when filter inputs change. Depending on `filtered` is intentional
   // and safe because `filtered` is memoized.

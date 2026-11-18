@@ -6,12 +6,14 @@
   "rewrites": [
     { "source": "/app", "destination": "/api/app" },
     { "source": "/app/:path*", "destination": "/api/app/:path*" },
+    { "source": "/desk", "destination": "/api/desk" },
+    { "source": "/desk/:path*", "destination": "/api/desk/:path*" },
     { "source": "/assets/:path*", "destination": "/api/assets/:path*" },
     { "source": "/files/:path*", "destination": "/api/files/:path*" },
     { "source": "/private/:path*", "destination": "/api/private/:path*" },
     { "source": "/logout", "destination": "/api/logout" },
     {
-      "source": "/((?!api/|app|assets/|files/|private/|logout|static/|catalog_images/|site-images/|favicon|icon-|site.webmanifest|robots|sitemap|llms).*)",
+      "source": "/((?!api/|app|desk$|desk/|assets/|files/|private/|logout|static/|catalog_images/|site-images/|favicon|icon-|site.webmanifest|robots|sitemap|llms).*)",
       "destination": "/index.html"
     }
   ],

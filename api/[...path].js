@@ -36,7 +36,7 @@ const STRIP_RESPONSE = new Set([
 ]);
 
 // Requests arrive here already rewritten to /api/<original>, so match both forms.
-const DESK_PATHS = /^\/(api\/)?(app|assets)(\/|$|\?)/;
+const DESK_PATHS = /^\/(api\/)?(app|desk|assets)(\/|$|\?)/;
 
 function notConfigured(req, res) {
   const wantsHtml = DESK_PATHS.test(req.url) && (req.headers.accept || '').includes('text/html');
@@ -80,9 +80,9 @@ function notConfigured(req, res) {
 export default async function handler(req, res) {
   if (!BACKEND) return notConfigured(req, res);
 
-  // vercel.json routes /files/* and /app/* etc. here as /api/<original path>.
+  // vercel.json routes /files/*, /app/*, /desk/* etc. here as /api/<original path>.
   // Strip that wrapper so Frappe sees its own routes unchanged.
-  const incoming = req.url.replace(/^\/api\/(?=(files|private|assets|app|logout)(\/|$))/, '/');
+  const incoming = req.url.replace(/^\/api\/(?=(files|private|assets|app|desk|logout)(\/|$))/, '/');
 
   const base = new URL(BACKEND);
   const target = new URL(incoming, BACKEND);

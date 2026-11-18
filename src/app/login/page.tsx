@@ -4,7 +4,7 @@ import { useFrappeAuth, useBackendMode } from '@/lib/frappe';
 import { call, isDegraded } from '@/lib/backend';
 import { DEMO_CREDENTIALS } from '@/lib/demoDb';
 import { useWishlist } from '@/store/wishlist';
-import { safeReturnPath } from '@/lib/returnPath';
+import { isDeskPath, safeReturnPath } from '@/lib/returnPath';
 
 const SI = `${import.meta.env.BASE_URL}site-images`;
 const HIRA_LOGO = `${import.meta.env.BASE_URL}site-images/hira-logo.png`;
@@ -128,8 +128,14 @@ export default function LoginPage() {
   const signupHref = location.search ? `/signup${location.search}` : '/signup';
   const [forgot, setForgot] = useState(() => new URLSearchParams(location.search).has('forgot'));
 
+  function leave() {
+    const to = safeReturnPath(location.search);
+    if (isDeskPath(to)) window.location.replace(to);
+    else navigate(to, { replace: true });
+  }
+
   useEffect(() => {
-    if (currentUser) navigate(safeReturnPath(location.search), { replace: true });
+    if (currentUser) leave();
   }, [currentUser]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -140,7 +146,7 @@ export default function LoginPage() {
     try {
       await login({ username: email, password });
       setWishlistUser(email);
-      navigate(safeReturnPath(location.search), { replace: true });
+      leave();
     } catch (err: unknown) {
       setError((err as Error).message || 'Invalid username/email or password');
     }

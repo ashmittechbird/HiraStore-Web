@@ -702,7 +702,12 @@ export default function AdminPage() {
     // Pricing Rule, which is what checkout reads. This form used to put the
     // minimum on the coupon, where nothing looks, and it failed outright on
     // ERPNext's required coupon name and its coupon types.
-    const today = new Date().toISOString().split('T')[0];
+    //
+    // With no start date chosen, none is sent: ERPNext then starts the rule
+    // "today" in the store's own timezone. The browser's UTC date runs a day
+    // ahead of California every evening, which left a coupon created then
+    // unusable until the next day.
+    const startsFrom = ofFrom ? { valid_from: ofFrom } : {};
     const company = companyList[0]?.name || '';
     let ruleName = '';
     try {
@@ -716,7 +721,7 @@ export default function AdminPage() {
         coupon_code_based: 1,
         selling: 1,
         company,
-        valid_from: ofFrom || today,
+        ...startsFrom,
         valid_upto: ofUpto,
       });
       ruleName = (pr as any).name;
@@ -729,7 +734,7 @@ export default function AdminPage() {
         // ERPNext refuses a code once used >= maximum_use, and 0 >= 0: an
         // empty maximum would block the very first redemption.
         maximum_use: 100000,
-        valid_from: ofFrom || today,
+        ...startsFrom,
         valid_upto: ofUpto,
         description: ofDesc || `${ofPct}% discount`,
       });
@@ -821,6 +826,8 @@ export default function AdminPage() {
               <SbItem icon={I.settings} label="Settings" active={page === 'settings'} onClick={() => nav('settings')} />
             </nav>
             <div className="sb-footer">
+              {/* A real link, not a route: the desk is Frappe's, not this app's. */}
+              <a className="sb-desk" href="/app" target="_blank" rel="noopener">{I.grid} ERPNext Desk</a>
               <button type="button" className="sb-logout" onClick={logout}>{I.logout} Sign Out</button>
             </div>
           </aside>

@@ -56,9 +56,10 @@ const backendProxy = {
   '/api': proxyOpts,
   '/files': proxyOpts,
   '/private': proxyOpts,
-  // Exactly /app and below. A bare '/app' key is a prefix match, which also
-  // sent /apple-touch-icon.png and anything else starting "app" to Frappe.
-  '^/app(/|$)': proxyOpts,
+  // The desk: /app on Frappe v15, /desk on v16. Whole segments only: a bare
+  // '/app' key is a prefix match, which also sent /apple-touch-icon.png and
+  // anything else starting "app" to Frappe.
+  '^/(app|desk)(/|$)': proxyOpts,
   '/assets': proxyOpts,
 }
 

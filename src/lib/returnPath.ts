@@ -20,7 +20,10 @@
 const SENTINEL = 'https://return-path.invalid';
 
 export function safeReturnPath(search: string, fallback = '/account'): string {
-  const raw = new URLSearchParams(search).get('return');
+  // `redirect-to` is what Frappe adds when the desk sends a signed-out user
+  // to /login, which on this domain is the storefront's sign-in page.
+  const params = new URLSearchParams(search);
+  const raw = params.get('return') || params.get('redirect-to');
   if (!raw) return fallback;
 
   let url: URL;
@@ -32,4 +35,13 @@ export function safeReturnPath(search: string, fallback = '/account'): string {
 
   if (url.origin !== SENTINEL) return fallback;
   return url.pathname + url.search + url.hash;
+}
+
+/**
+ * The ERPNext desk: /desk on Frappe v16, /app on v15 (each redirects to the
+ * other). The storefront has no such routes, so these need a full page load
+ * rather than a client-side navigation, which would land on its 404 page.
+ */
+export function isDeskPath(path: string): boolean {
+  return /^\/(app|desk)(\/|$|\?|#)/.test(path);
 }

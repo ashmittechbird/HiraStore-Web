@@ -142,6 +142,32 @@ payments to come from the server.
 
 ---
 
+## Deploying behind nginx (production)
+
+hirastore.techbirdit.in serves the storefront and the Frappe backend from one
+nginx server block: [deploy/nginx/hirastore.conf](deploy/nginx/hirastore.conf).
+The header of that file lists the values to check before installing it.
+
+| Path | Goes to |
+|---|---|
+| `/` | the storefront release (`/home/frappe/hira-store/current`); pages revalidate on every visit, `/static/*` is cached for a year |
+| `/api`, `/private`, `/printview`, `/logout` | Frappe |
+| `/files/*` | public uploads (product photos from the admin), read from the site's `public/files`; Frappe only serves these itself in development |
+| `/desk`, `/app` | the **ERPNext desk**. Frappe v16 serves it at `/desk` and redirects `/app` there |
+| `/assets/*` | the desk's CSS and JS, read straight from `frappe-bench/sites/assets` |
+| `/socket.io` | the desk's realtime updates |
+
+`/login` stays with the storefront. When the desk sends a signed-out user to
+`/login?redirect-to=/desk`, the storefront's sign-in page finishes by loading
+the desk. Desk users can also use **ERPNext Desk** in the admin panel's
+sidebar.
+
+nginx's worker user must be able to read the bench's assets. If the desk loads
+unstyled and the nginx error log shows `Permission denied`, run
+`chmod o+x /home/frappe`; `bench setup production` makes the same change.
+
+---
+
 ## Project structure
 
 ```
@@ -334,9 +360,11 @@ with no slash. The production deploy checks that `/shop` answers 200 and rolls
 back otherwise, and a `dist/shop/` directory would make nginx answer 301. Don't
 add a prerendered shop page without changing that check (or nginx) first.
 
-Note that nginx sends every path *beginning* with `/app` to Frappe, not just
-`/app` and `/app/…`. That is why the touch icon is `icon-180.png`, and why no
-storefront page or file may start with "app".
+The production nginx used to send every path *beginning* with `/app` to
+Frappe, not just `/app` and `/app/…`. That is why the touch icon is
+`icon-180.png`. [deploy/nginx/hirastore.conf](deploy/nginx/hirastore.conf)
+matches whole path segments, but don't name a storefront page or file "app…"
+or "desk…" anyway.
 
 ---
 

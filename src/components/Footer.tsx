@@ -115,7 +115,7 @@ export default function Footer() {
             <li><Link to="/help#shipping">Shipping Info</Link></li>
             <li><Link to="/help#returns">Returns</Link></li>
             <li><Link to="/help#size-guide">Size Guide</Link></li>
-            <li><a href="mailto:info@Thehirastore.com">Contact Us</a></li>
+            <li><Link to="/contact">Contact Us</Link></li>
           </ul>
         </div>
 

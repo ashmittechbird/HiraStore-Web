@@ -128,7 +128,7 @@ function write(urlPath, html) {
 const nav = `<header><p><a href="/">${esc(SITE_NAME)}</a></p><nav aria-label="Main"><ul>` +
   `<li><a href="/shop">Shop all</a></li>` +
   groups.map(g => `<li><a href="${esc(categoryPath(g.group))}">${esc(g.label)}</a></li>`).join('') +
-  `<li><a href="/about/">Our story</a></li><li><a href="/help/">Shipping, returns &amp; sizes</a></li></ul></nav></header>`;
+  `<li><a href="/about/">Our story</a></li><li><a href="/help/">Shipping, returns &amp; sizes</a></li><li><a href="/contact">Contact us</a></li></ul></nav></header>`;
 
 const footer = `<footer><p>${esc(SITE_NAME)} · San Jose, California · ` +
   `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> · <a href="${INSTAGRAM_URL}">Instagram</a></p>` +

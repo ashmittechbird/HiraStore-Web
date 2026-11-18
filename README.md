@@ -317,6 +317,8 @@ made here, because only the static catalogue had been rebuilt.
 | `/login`, `/signup`, `/account` | auth, forgotten password, order history |
 | `/update-password` | where Frappe's sign-up and password-reset emails land |
 | `/about` | brand story |
+| `/help` | shipping, returns, warranty and size guide |
+| `/contact` | contact form; each message becomes a Lead in ERPNext CRM (source "Website") |
 | `/admin` | products, orders, customers, coupons, homepage curation |
 
 Shipping is free over **$100**, otherwise **$5** — in `src/lib/config.ts` for

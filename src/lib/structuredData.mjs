@@ -40,10 +40,10 @@ const ACCESSORY_PREFIX = 'Accessories - ';
  * slashed URL is the one that returns 200, and a canonical must never point at
  * a redirect.
  *
- * /shop is not prerendered (see scripts/prerender.mjs), so it is served by the
- * app at the bare path and is canonical without the slash.
+ * /shop and /contact are not prerendered (see scripts/prerender.mjs), so they are
+ * served by the app at the bare path and are canonical without the slash.
  */
-const APP_SERVED = new Set(['/shop']);
+const APP_SERVED = new Set(['/shop', '/contact']);
 
 export function canonicalUrl(pathname, search = '') {
   let p = pathname || '/';

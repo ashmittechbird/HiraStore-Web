@@ -6,7 +6,7 @@ import { freshStorage, shopper, signIn, watchErrors } from './helpers';
 test.beforeEach(async ({ page }) => { await freshStorage(page); });
 
 test('no page scrolls sideways', async ({ page }) => {
-  for (const path of ['/', '/shop', '/product/THSN023', '/cart', '/about', '/help', '/wishlist', '/login', '/signup']) {
+  for (const path of ['/', '/shop', '/product/THSN023', '/cart', '/about', '/help', '/contact', '/wishlist', '/login', '/signup']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

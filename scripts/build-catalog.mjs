@@ -462,6 +462,7 @@ function writeSitemap(items) {
     url('/shop', '0.9', 'weekly'),
     url('/about/', '0.6', 'monthly'),
     url('/help/', '0.5', 'monthly'),
+    url('/contact', '0.4', 'yearly'),
   ];
 
   const onSale = items.filter(i => !i.disabled);
@@ -540,6 +541,7 @@ function writeLlmsTxt(items) {
     `- [Shop all jewelry](${SITE_URL}/shop): the full catalogue with search, filters and sorting`,
     `- [Our story](${SITE_URL}/about/): who we are and how the pieces are made`,
     `- [Shipping, returns & size guide](${SITE_URL}/help/): ring, necklace and bangle size charts`,
+    `- [Contact us](${SITE_URL}/contact): a form for questions about a piece, an order or a custom design`,
     `- [Every piece on sale](${SITE_URL}/llms-full.txt): name, price, weight and link for each product`,
     '',
     '## Collections',

@@ -22,6 +22,7 @@ import Payment from './app/payment/page'
 import OrderSuccess from './app/order-success/page'
 import Product from './app/product/[id]/page'
 import UpdatePassword from './app/update-password/page'
+import Contact from './app/contact/page'
 
 // The admin panel is the single largest thing in the app and no shopper ever
 // opens it, so it is fetched only when /admin is visited rather than riding
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/wishlist" element={<><Seo title="Wishlist" noindex /><Wishlist /></>} />
           <Route path="/about" element={<><Seo title="Our Story" description="The Hira Store began in 2023 as a passion project: handcrafted, ethically sourced silver and fine jewelry made to be worn every day, not saved for special occasions." path="/about" /><About /></>} />
           <Route path="/help" element={<><Seo title="Shipping, Returns & Size Guide" description="Free US shipping over $100, 30-day returns, a one-year warranty, and ring, necklace and bangle size charts — everything to know before and after you order from The Hira Store." path="/help" /><Help /></>} />
+          <Route path="/contact" element={<><Seo title="Contact Us" description="Questions about a piece, an order or a custom design? Send The Hira Store a message, or reach us by email, WhatsApp or Instagram." path="/contact" /><Contact /></>} />
           <Route path="/checkout" element={<><Seo title="Checkout" noindex /><Checkout /></>} />
           <Route path="/payment" element={<><Seo title="Payment" noindex /><Payment /></>} />
           <Route path="/order-success" element={<><Seo title="Order Confirmed" noindex /><OrderSuccess /></>} />

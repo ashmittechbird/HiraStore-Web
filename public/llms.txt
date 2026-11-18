@@ -20,6 +20,7 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - [Shop all jewelry](https://hirastore.techbirdit.in/shop): the full catalogue with search, filters and sorting
 - [Our story](https://hirastore.techbirdit.in/about/): who we are and how the pieces are made
 - [Shipping, returns & size guide](https://hirastore.techbirdit.in/help/): ring, necklace and bangle size charts
+- [Contact us](https://hirastore.techbirdit.in/contact): a form for questions about a piece, an order or a custom design
 - [Every piece on sale](https://hirastore.techbirdit.in/llms-full.txt): name, price, weight and link for each product
 
 ## Collections

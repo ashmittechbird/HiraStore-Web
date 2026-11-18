@@ -111,6 +111,7 @@ export default function HelpPage() {
           ))}
           <div className="help-nav-contact">
             <p>Still stuck?</p>
+            <Link to="/contact">Send us a message</Link>
             <a href="mailto:info@Thehirastore.com">info@Thehirastore.com</a>
             <a href={wa} target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>
           </div>

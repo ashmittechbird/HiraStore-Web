@@ -138,6 +138,7 @@ const NEVER_FAKE = new Set([
   'frappe.client.delete',
   'hira.api.bookings.create_booking',
   'hira.api.bookings.set_booking_status',
+  'hira.api.contact.submit_contact',
   'hira.api.payments.create_card_order',
   'upload_file',
 ]);
@@ -558,9 +559,15 @@ function demoCall(method: string, params: Row): any {
       const nm = String(params.customer_name || '').trim();
       if (!nm) throw new BackendError('Please tell us your name');
       const ph = String(params.phone || '').replace(/[^0-9+]/g, '');
-      if (ph.replace(/D/g, '').length < 7) throw new BackendError('Enter a valid phone number');
+      if (ph.replace(/\D/g, '').length < 7) throw new BackendError('Enter a valid phone number');
       const b = db.createBooking({ ...params, customer_name: nm, phone: ph } as any);
       return { message: { booking_id: b.name, status: b.status } };
+    }
+    case 'hira.api.contact.submit_contact': {
+      if (!String(params.full_name || '').trim()) throw new BackendError('Please tell us your name');
+      if (!/.+@.+\..+/.test(String(params.email || ''))) throw new BackendError('Please enter a valid email address so we can reply');
+      if (String(params.message || '').trim().length < 10) throw new BackendError('Please write a little more so we know how to help');
+      return { message: { ok: true } };
     }
     case 'hira.api.bookings.list_bookings':
       return { message: db.allBookings() };
@@ -995,6 +1002,34 @@ export async function bookingWhatsappLink(
   const res = await call('hira.api.bookings.whatsapp_message', { name, kind }, { method: 'GET' })
     .catch(() => null);
   return res?.message?.url || '';
+}
+
+// ─── contact form ────────────────────────────────────────────────────────────
+
+/** The topics hira.api.contact.TOPICS files as a Lead's request type. */
+export const CONTACT_TOPICS = [
+  'General question',
+  'A product',
+  'Custom or bespoke piece',
+  'My order',
+  'Wholesale',
+  'Feedback',
+] as const;
+
+export interface ContactInput {
+  full_name: string;
+  email: string;
+  phone?: string;
+  topic?: string;
+  message: string;
+  /** Honeypot. Always empty from a person. */
+  website?: string;
+}
+
+/** Send a contact-form message; the backend saves it as an ERPNext Lead. */
+export async function submitContact(input: ContactInput): Promise<void> {
+  const res = await call('hira.api.contact.submit_contact', { ...input });
+  if (!res?.message?.ok) throw new Error('We could not send your message. Please try again.');
 }
 
 /**

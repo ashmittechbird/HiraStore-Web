@@ -46,6 +46,26 @@ test('products: the catalogue is listed and searchable', async ({ page }) => {
   await page.keyboard.press('Escape');
 });
 
+test('products: every photo in the list actually loads', async ({ page }) => {
+  await openAdmin(page);
+  await section(page, 'Products');
+  const imgs = page.locator('img.prod-img');
+  await expect(imgs.first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  // Items store a bare file name (THSE001.jpeg). Used as the src it fetched the
+  // storefront's page instead, and the error handler swapped in the ✦ placeholder.
+  // The list lazy-loads, so load the first two dozen before judging them.
+  const shown = await imgs.evaluateAll(list => Promise.all(list.slice(0, 24).map(async i => {
+    const img = i as HTMLImageElement;
+    img.loading = 'eager';
+    await img.decode().catch(() => {});
+    return { src: img.currentSrc || img.src, ok: img.complete && img.naturalWidth > 0 };
+  })));
+  expect(shown.length).toBeGreaterThan(0);
+  expect(shown.filter(i => !i.ok || i.src.startsWith('data:')), 'placeholders or broken photos').toEqual([]);
+  expect(shown.every(i => /\/catalog_images\/|\/files\//.test(i.src))).toBe(true);
+});
+
 test('homepage: saving publishes the selection the home page reads', async ({ page, request }) => {
   await openAdmin(page);
   await section(page, 'Homepage');

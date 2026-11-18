@@ -4,6 +4,7 @@ import {
   useFrappeUpdateDoc, useFrappeDeleteDoc, useFrappePostCall,
 } from '@/lib/frappe';
 import { HOME_URL } from '@/lib/config';
+import { imageUrl } from '@/lib/api';
 import { call, csrfToken, detectMode, db, cacheHomepageConfig, getHomepageConfig, listBookings, setBookingStatus, bookingWhatsappLink, listCoupons } from '@/lib/backend';
 import type { BookingRow } from '@/lib/backend';
 import type { Mode } from '@/lib/backend';
@@ -24,10 +25,15 @@ const STATUSES = ['Draft', 'To Deliver and Bill', 'To Bill', 'To Deliver', 'Comp
 const PAGE_TITLES: Record<PageId, string> = { dashboard: 'Dashboard', products: 'Products', orders: 'Orders', customers: 'Customers', bookings: 'Video Call Requests', homepage: 'Homepage Sections', offers: 'Offers & Coupons', settings: 'Settings' };
 
 // ─── HELPERS ──────────────────────────────────────────────────────────
+/**
+ * A product photo, resolved the way the shop resolves it. Items store a bare
+ * catalogue file name (THSR017.jpeg); used as-is, the browser asked for
+ * /THSR017.jpeg, got the storefront's page back, and every product here showed
+ * the placeholder.
+ */
 function iUrl(img?: string): string {
   if (!img) return `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect fill='%23f5f0ea' width='200' height='200'/><text x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' fill='%23a89580' font-size='32'>✦</text></svg>`;
-  if (img.startsWith('http')) return img;
-  return img;
+  return imageUrl(img);
 }
 function fmtDate(d?: string) { if (!d) return '-'; return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
 function sBadgeCls(s?: string) { const m: Record<string, string> = { 'Completed': 'badge-green', 'Draft': 'badge-gray', 'To Deliver and Bill': 'badge-amber', 'To Bill': 'badge-blue', 'To Deliver': 'badge-blue', 'Cancelled': 'badge-red' }; return m[s || ''] || 'badge-gray'; }

@@ -42,15 +42,25 @@ export const CARD_SIZES = '(max-width: 768px) 50vw, 300px';
 // development, api/[...path].js on Vercel.
 const ERP_BASE = '';
 
+/**
+ * A stored image reference as a URL. Items keep their photo as a bare file name
+ * from the catalogue (`THSR017.jpeg`); uploads from the admin are Frappe paths
+ * (`/files/…`); either may also be a full URL.
+ */
+export function imageUrl(src: string): string {
+  if (/^(https?:|data:|blob:)/.test(src)) return src;
+  if (src.startsWith('/files/')) return `${ERP_BASE}${src}`;
+  if (src.startsWith('/')) return src;
+  return catalogUrl(src);
+}
+
 export function itemImage(item: { image?: string; name?: string; product_id?: string }) {
   if (!item.image) {
     const id = item.name || item.product_id;
     if (id) return catalogUrl(`${id}.jpeg`);
     return `${import.meta.env.BASE_URL}site-images/product-fallback.jpg`;
   }
-  if (item.image.startsWith('http')) return item.image;
-  if (item.image.startsWith('/files/')) return `${ERP_BASE}${item.image}`;
-  return catalogUrl(item.image);
+  return imageUrl(item.image);
 }
 
 // Returns array of all product images.
@@ -75,11 +85,7 @@ export function itemImages(item: { image?: string; custom_item_images?: string }
       if (Array.isArray(arr) && arr.length > 0) {
         const urls = arr
           .filter(Boolean)
-          .map((img: string) => {
-            if (img.startsWith('http')) return img;
-            if (img.startsWith('/files/')) return `${ERP_BASE}${img}`;
-            return catalogUrl(img);
-          });
+          .map(imageUrl);
         const unique = [...new Set([fallback, ...urls])];
         if (unique.length) return unique;
       }

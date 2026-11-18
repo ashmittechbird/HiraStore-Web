@@ -138,6 +138,7 @@ const NEVER_FAKE = new Set([
   'frappe.client.delete',
   'hira.api.bookings.create_booking',
   'hira.api.bookings.set_booking_status',
+  'hira.api.settings.save_store_settings',
   'hira.api.contact.submit_contact',
   'hira.api.payments.create_card_order',
   'upload_file',
@@ -823,31 +824,75 @@ export interface HomepageConfig {
    * admin's own browser and on no visitor's.
    */
   ig?: string[];
+  /** Settings → Social Media. Absent entries fall back to the store's own accounts (lib/contact.ts). */
+  social?: SocialLinks;
+}
+
+export interface SocialLinks {
+  instagram?: string;
+  facebook?: string;
+  pinterest?: string;
+  tiktok?: string;
+  whatsapp?: string;
+}
+
+/** The settings as last fetched or saved on this device, read synchronously. */
+export function cachedHomepageConfig(): HomepageConfig | null {
+  try {
+    return JSON.parse(localStorage.getItem(HP_LOCAL_KEY) || 'null') as HomepageConfig | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Tells the footer and contact buttons to re-read the links. */
+function announce() {
+  window.dispatchEvent(new Event('hs_social_updated'));
 }
 
 /**
- * Read the admin's homepage curation.
+ * Read the admin's published settings: homepage curation and social links.
  *
- * On a live backend this lives in Frappe's public files so every visitor sees
- * the same rails; localStorage is the offline cache and the demo-mode store.
+ * On a live backend these live in the database (hira's Hira Store Settings),
+ * so every visitor sees the same; localStorage is the offline cache and the
+ * demo-mode store.
+ *
+ * Fetched once per page load and shared (the footer and the home page both
+ * ask); `fresh` refetches, for the admin to merge into before publishing.
  */
-export async function getHomepageConfig(): Promise<HomepageConfig | null> {
-  const local = (() => {
-    try {
-      return JSON.parse(localStorage.getItem(HP_LOCAL_KEY) || 'null') as HomepageConfig | null;
-    } catch {
-      return null;
-    }
-  })();
+let homepageConfigLoad: Promise<HomepageConfig | null> | null = null;
+
+export function getHomepageConfig(fresh = false): Promise<HomepageConfig | null> {
+  if (fresh || !homepageConfigLoad) homepageConfigLoad = fetchHomepageConfig();
+  return homepageConfigLoad;
+}
+
+async function fetchHomepageConfig(): Promise<HomepageConfig | null> {
+  const local = cachedHomepageConfig();
 
   if ((await detectMode()) === 'demo') return local;
+
+  // The settings live in the database (hira's Hira Store Settings).
+  try {
+    const res = await call('hira.api.settings.get_store_settings', {}, { method: 'GET' });
+    const cfg = res?.message;
+    if (cfg && typeof cfg === 'object') {
+      cacheHomepageConfig(cfg as HomepageConfig);
+      return cfg as HomepageConfig;
+    }
+  } catch (err) {
+    // A hiccup keeps the cached copy. Only a backend from before
+    // hira.api.settings falls through to the file it used to publish.
+    if (!isMissingMethod(err)) return local;
+  }
 
   try {
     const r = await fetch(`/files/homepage_config.json?t=${Date.now()}`, { credentials: 'include' });
     if (!r.ok) return local;
     const cfg = await r.json();
-    if (cfg && (Array.isArray(cfg.ml) || Array.isArray(cfg.na) || Array.isArray(cfg.ig))) {
+    if (cfg && (Array.isArray(cfg.ml) || Array.isArray(cfg.na) || Array.isArray(cfg.ig) || cfg.social)) {
       localStorage.setItem(HP_LOCAL_KEY, JSON.stringify(cfg));
+      announce();
       return cfg as HomepageConfig;
     }
   } catch {
@@ -856,12 +901,18 @@ export async function getHomepageConfig(): Promise<HomepageConfig | null> {
   return local;
 }
 
+/** Frappe's answer for a whitelisted method this backend doesn't have yet. */
+export function isMissingMethod(err: unknown): boolean {
+  return /Failed to get method/i.test(String((err as Error)?.message || err));
+}
+
 export function cacheHomepageConfig(cfg: HomepageConfig): void {
   try {
     localStorage.setItem(HP_LOCAL_KEY, JSON.stringify(cfg));
   } catch {
     /* best effort */
   }
+  announce();
 }
 
 /** Products for the storefront, newest first. Works in both modes. */

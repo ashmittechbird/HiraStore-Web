@@ -1,30 +1,18 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { instagramUrl } from '@/lib/contact';
+import { useSocialLinks } from '@/lib/contact';
+import { getHomepageConfig } from '@/lib/backend';
 import { loadCategories, mainCategories, accessoryCategories, categoryHref } from '@/lib/categories';
 import type { CategoryCount } from '@/lib/categories';
 
-function readSocialLinks() {
-  return {
-    // Falls back to the store's own account rather than an empty string, so the
-    // link is there on every visitor's browser without anyone setting it.
-    instagram: instagramUrl(),
-    facebook:  localStorage.getItem('hs_sm_facebook')  || '',
-    pinterest: localStorage.getItem('hs_sm_pinterest') || '',
-    tiktok:    localStorage.getItem('hs_sm_tiktok')    || '',
-  };
-}
-
 export default function Footer() {
-  const [social, setSocial] = useState(readSocialLinks);
+  const social = useSocialLinks();
   const [cats, setCats] = useState<CategoryCount[]>([]);
   const [nlEmail, setNlEmail] = useState('');
   const [nlMsg, setNlMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => {
-    const handler = () => setSocial(readSocialLinks());
-    window.addEventListener('hs_social_updated', handler);
-    return () => window.removeEventListener('hs_social_updated', handler);
-  }, []);
+  // The footer is on every page, so it is what loads the published settings
+  // (social links included) wherever a visitor lands.
+  useEffect(() => { getHomepageConfig().catch(() => {}); }, []);
 
   useEffect(() => {
     let alive = true;

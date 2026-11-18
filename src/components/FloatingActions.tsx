@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createBooking, getBookingSlots } from '@/lib/backend';
-import { whatsappLink, FALLBACK_SLOTS } from '@/lib/contact';
+import { whatsappLink, useSocialLinks, FALLBACK_SLOTS } from '@/lib/contact';
 import { asset } from '@/lib/config';
 
 /**
@@ -35,6 +35,7 @@ export default function FloatingActions() {
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
+  useSocialLinks();                // re-render when the published number arrives
   const wa = whatsappLink();
 
   /** The booking, written out for the customer to send to the store. */

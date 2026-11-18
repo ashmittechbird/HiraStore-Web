@@ -5,8 +5,9 @@ import {
 } from '@/lib/frappe';
 import { HOME_URL } from '@/lib/config';
 import { imageUrl } from '@/lib/api';
-import { call, csrfToken, detectMode, db, cacheHomepageConfig, getHomepageConfig, listBookings, setBookingStatus, bookingWhatsappLink, listCoupons } from '@/lib/backend';
-import type { BookingRow } from '@/lib/backend';
+import { call, csrfToken, detectMode, db, cacheHomepageConfig, cachedHomepageConfig, getHomepageConfig, isMissingMethod, listBookings, setBookingStatus, bookingWhatsappLink, listCoupons } from '@/lib/backend';
+import type { BookingRow, HomepageConfig } from '@/lib/backend';
+import { socialLinks, DEFAULT_IG_POSTS } from '@/lib/contact';
 import type { Mode } from '@/lib/backend';
 import './admin.css';
 
@@ -332,14 +333,16 @@ export default function AdminPage() {
 
   // Settings
   const [itemGroup, setItemGroup] = useState(() => localStorage.getItem('hs_item_group') || 'Jewelry');
-  const [smInstagram, setSmInstagram] = useState(() => localStorage.getItem('hs_sm_instagram') || '');
-  const [smFacebook, setSmFacebook] = useState(() => localStorage.getItem('hs_sm_facebook') || '');
-  const [smPinterest, setSmPinterest] = useState(() => localStorage.getItem('hs_sm_pinterest') || '');
-  const [smTiktok, setSmTiktok] = useState(() => localStorage.getItem('hs_sm_tiktok') || '');
-  const [smWhatsapp, setSmWhatsapp] = useState(() => localStorage.getItem('hs_sm_whatsapp') || '');
-  const [igPosts, setIgPosts] = useState<string[]>(() => {
-    try { return [...JSON.parse(localStorage.getItem('hs_ig_posts') || '[]'), ...Array(6)].slice(0, 6).map((v: unknown) => (v as string) || ''); } catch { return Array(6).fill(''); }
-  });
+  // Social links and Instagram posts start as what visitors see right now —
+  // published values, or the store's defaults — not as this browser's copy.
+  const [smInstagram, setSmInstagram] = useState(() => socialLinks().instagram);
+  const [smFacebook, setSmFacebook] = useState(() => socialLinks().facebook);
+  const [smPinterest, setSmPinterest] = useState(() => socialLinks().pinterest);
+  const [smTiktok, setSmTiktok] = useState(() => socialLinks().tiktok);
+  const [smWhatsapp, setSmWhatsapp] = useState(() => socialLinks().whatsapp);
+  const smEdited = useRef(false);
+  const [igPosts, setIgPosts] = useState<string[]>(() => sixSlots(cachedHomepageConfig()?.ig));
+  const igEdited = useRef(false);
 
   // Products state
   const [prodSearch, setProdSearch] = useState('');
@@ -471,19 +474,26 @@ export default function AdminPage() {
         if (!cfg) return;
         setHpML(cfg.ml || []);
         setHpNA(cfg.na || []);
-        // Seed the Instagram slots from what is published, not just from this
-        // browser. Without it, opening Admin anywhere the posts were not
-        // entered showed six blank boxes — and saving the homepage for an
-        // unrelated reason published an empty list, wiping the section for
-        // every visitor.
-        if (Array.isArray(cfg.ig) && cfg.ig.length) {
-          setIgPosts([...cfg.ig, ...Array(6)].slice(0, 6).map(v => (v as string) || ''));
-        }
       })
       .catch(() => {});
   }, [hpItemsLen]);
 
   useEffect(() => { reloadOffers(); }, [reloadOffers]);
+
+  // The published settings can arrive after first render (the footer fetches
+  // them); show them unless the admin has already started editing.
+  useEffect(() => {
+    const refill = () => {
+      if (!smEdited.current) {
+        const s = socialLinks();
+        setSmInstagram(s.instagram); setSmFacebook(s.facebook); setSmPinterest(s.pinterest);
+        setSmTiktok(s.tiktok); setSmWhatsapp(s.whatsapp);
+      }
+      if (!igEdited.current) setIgPosts(sixSlots(cachedHomepageConfig()?.ig));
+    };
+    window.addEventListener('hs_social_updated', refill);
+    return () => window.removeEventListener('hs_social_updated', refill);
+  }, []);
 
   // ── FILTERS ──
   const filteredProducts = allProducts.filter(p => { const q = prodSearch.toLowerCase(); return (`${p.item_name || ''} ${p.name || ''}`).toLowerCase().includes(q) && (!prodCat || p.item_group === prodCat); });
@@ -630,22 +640,42 @@ export default function AdminPage() {
     setCustModalLoading(false);
   }
 
-  async function saveHomepage() {
+  /**
+   * Save the store's settings — homepage rails, Instagram posts, social links —
+   * where every visitor reads them: the Hira Store Settings record in the
+   * database. Only the sections in `changes` are touched.
+   */
+  async function publishSettings(changes: Partial<HomepageConfig>, done: string) {
     setHpSaving(true);
-    // The Instagram posts ride along in the same published file, so they reach
-    // every visitor instead of only this browser's localStorage.
-    const config = JSON.stringify({ ml: hpML, na: hpNA, ig: igPosts.filter(u => u.trim()) });
 
-
-    cacheHomepageConfig({ ml: hpML, na: hpNA, ig: igPosts.filter(u => u.trim()) });
-
-    // With no backend there is nothing further to publish — the local copy is
-    // what the storefront reads, and it is already saved.
+    // With no backend, this browser's copy is what the storefront reads.
     if ((await detectMode()) === 'demo') {
-      toast('Homepage sections saved.', 'success');
+      cacheHomepageConfig({ ...(cachedHomepageConfig() || { ml: [], na: [] }), ...changes });
+      toast(done, 'success');
       setHpSaving(false);
       return;
     }
+
+    try {
+      const res = await call('hira.api.settings.save_store_settings', { changes: JSON.stringify(changes) });
+      cacheHomepageConfig(res.message as HomepageConfig);
+      toast(done, 'success');
+      setHpSaving(false);
+      return;
+    } catch (e: any) {
+      if (!isMissingMethod(e)) {
+        toast('Not saved: ' + (e?.message || e), 'error');
+        setHpSaving(false);
+        return;
+      }
+    }
+
+    // A backend from before hira.api.settings: publish the file it reads
+    // instead, merged into the latest copy so other sections survive.
+    const latest = (await getHomepageConfig(true).catch(() => null)) || cachedHomepageConfig() || { ml: [], na: [] };
+    const next: HomepageConfig = { ...latest, ...changes };
+    const config = JSON.stringify(next);
+    cacheHomepageConfig(next);
 
     // Publish to Frappe so every visitor and device sees the same rails.
     // (This used to look for a csrftoken cookie, which Frappe never sets, so
@@ -691,7 +721,7 @@ export default function AdminPage() {
       } else if (deleteFailures.length) {
         toast(`Saved, but ${deleteFailures.length} old file(s) could not be removed. Visitors may see stale data.`, 'error');
       } else {
-        toast('Homepage sections saved and published!', 'success');
+        toast(done, 'success');
       }
     } catch (e: any) {
       toast('Saved on this device, but publishing failed: ' + (e?.message || e), 'error');
@@ -699,6 +729,8 @@ export default function AdminPage() {
       setHpSaving(false);
     }
   }
+
+  const saveHomepage = () => publishSettings({ ml: hpML, na: hpNA }, 'Homepage sections saved and published!');
 
   async function createCoupon(e: React.FormEvent) {
     e.preventDefault();
@@ -1187,9 +1219,9 @@ export default function AdminPage() {
                             {val ? <span className="badge badge-green" style={{ marginTop: 2 }}>Connected</span> : <span style={{ fontSize: 11, color: 'var(--text3)' }}>Not connected</span>}
                           </div>
                         </div>
-                        <input className="form-input" type="url" placeholder={ph} value={val} onChange={e => set(e.target.value)} style={{ margin: 0 }} />
+                        <input className="form-input" type="url" placeholder={ph} value={val} onChange={e => { smEdited.current = true; set(e.target.value); }} style={{ margin: 0 }} />
                         {val && (
-                          <button type="button" onClick={() => { set(''); localStorage.removeItem(`hs_sm_${key}`); window.dispatchEvent(new Event('hs_social_updated')); toast(`${label} disconnected`, 'info'); }}
+                          <button type="button" onClick={() => { smEdited.current = true; set(''); toast(`${label} removed — Save Social Links to publish`, 'info'); }}
                             style={{ background: 'var(--red-bg)', color: 'var(--red)', border: 'none', borderRadius: 8, padding: '8px 12px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: 500, fontFamily: 'inherit' }}>
                             Remove
                           </button>
@@ -1198,12 +1230,14 @@ export default function AdminPage() {
                     ))}
                   </div>
                   <div style={{ marginTop: 18 }}>
-                    <button className="btn btn-gold" type="button" onClick={() => {
-                      const map: { [k: string]: string } = { instagram: smInstagram, facebook: smFacebook, pinterest: smPinterest, tiktok: smTiktok, whatsapp: smWhatsapp };
-                      Object.entries(map).forEach(([k, v]) => { if (v) localStorage.setItem(`hs_sm_${k}`, v); else localStorage.removeItem(`hs_sm_${k}`); });
-                      window.dispatchEvent(new Event('hs_social_updated'));
-                      toast('Social media links saved', 'success');
-                    }}>Save Social Links</button>
+                    {/* Published like the homepage, so every visitor gets the
+                        same links. These used to save to this browser only. */}
+                    <button className="btn btn-gold" type="button" disabled={hpSaving} onClick={async () => {
+                      await publishSettings({
+                        social: { instagram: smInstagram.trim(), facebook: smFacebook.trim(), pinterest: smPinterest.trim(), tiktok: smTiktok.trim(), whatsapp: smWhatsapp.trim() },
+                      }, 'Social links published to the store');
+                      smEdited.current = false;
+                    }}>{hpSaving ? 'Publishing…' : 'Save Social Links'}</button>
                   </div>
                 </div>
                 <div className="settings-section">
@@ -1214,10 +1248,10 @@ export default function AdminPage() {
                       <div key={i} style={{ display: 'grid', gridTemplateColumns: '64px 1fr auto', gap: 10, alignItems: 'center' }}>
                         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text3)' }}>Post {i + 1}</span>
                         <input className="form-input" type="url" style={{ margin: 0 }} placeholder="https://www.instagram.com/p/..." value={url}
-                          onChange={e => { const a = [...igPosts]; a[i] = e.target.value; setIgPosts(a); }} />
+                          onChange={e => { igEdited.current = true; const a = [...igPosts]; a[i] = e.target.value; setIgPosts(a); }} />
                         {url && (
                           <button type="button"
-                            onClick={() => { const a = [...igPosts]; a[i] = ''; setIgPosts(a); }}
+                            onClick={() => { igEdited.current = true; const a = [...igPosts]; a[i] = ''; setIgPosts(a); }}
                             style={{ background: 'var(--red-bg)', color: 'var(--red)', border: 'none', borderRadius: 8, padding: '8px 10px', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1 }}>
                             ✕
                           </button>
@@ -1231,10 +1265,8 @@ export default function AdminPage() {
                         shop added appeared on the admin's own browser and on no
                         visitor's — and vanished on a cache clear. */}
                     <button className="btn btn-gold" type="button" disabled={hpSaving} onClick={async () => {
-                      const filled = igPosts.filter(u => u.trim());
-                      localStorage.setItem('hs_ig_posts', JSON.stringify(filled));
-                      window.dispatchEvent(new Event('hs_ig_updated'));
-                      await saveHomepage();
+                      await publishSettings({ ig: igPosts.map(u => u.trim()).filter(Boolean) }, 'Instagram posts published');
+                      igEdited.current = false;
                     }}>{hpSaving ? 'Publishing…' : 'Save & Publish Posts'}</button>
                   </div>
                 </div>
@@ -1383,4 +1415,10 @@ export default function AdminPage() {
 
     </div>
   );
+}
+
+/** Six editable slots: the published posts, or the store's defaults when none are. */
+function sixSlots(ig?: string[]): string[] {
+  const posts = Array.isArray(ig) && ig.length ? ig : DEFAULT_IG_POSTS;
+  return [...posts, ...Array(6)].slice(0, 6).map(v => (v as string) || '');
 }

@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { itemImage, itemImages, itemPrice, itemName, itemCategory, itemId, cardSrcSet, CARD_SIZES } from '@/lib/api';
 import { useCart } from '@/store/cart';
 import { useWishlist } from '@/store/wishlist';
-import { getHomepageConfig, getStorefrontItems } from '@/lib/backend';
-import { instagramHandle, instagramUrl, DEFAULT_IG_POSTS } from '@/lib/contact';
+import { cachedHomepageConfig, getHomepageConfig, getStorefrontItems } from '@/lib/backend';
+import { instagramHandle, instagramUrl, useSocialLinks, DEFAULT_IG_POSTS } from '@/lib/contact';
 import { categoryHref } from '@/lib/categories';
 
 const SI = `${import.meta.env.BASE_URL}site-images`;
@@ -224,14 +224,13 @@ function ProductCard({ item, onAddToCart, badge }: { item: Product; onAddToCart:
   );
 }
 
+/**
+ * The published posts, or the store's defaults. An empty list means nobody has
+ * curated the section, not that it should be blank.
+ */
 function readIgPosts(): string[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem('hs_ig_posts') || '[]');
-    if (Array.isArray(saved) && saved.length) return saved;
-  } catch {
-    /* fall through to the defaults */
-  }
-  return DEFAULT_IG_POSTS;
+  const ig = cachedHomepageConfig()?.ig;
+  return Array.isArray(ig) && ig.length ? ig : DEFAULT_IG_POSTS;
 }
 
 /**
@@ -255,32 +254,27 @@ function igEmbedSrc(url: string): string | null {
 export default function HomePage() {
   const [heroIdx, setHeroIdx] = useState(0);
   const [igPosts, setIgPosts] = useState<string[]>(readIgPosts);
+  useSocialLinks();                // re-render when the published handle arrives
   const igHandle = instagramHandle();
   const igProfile = instagramUrl();
   const addItem = useCart(s => s.addItem);
   useReveal();
 
+  // Settings fetched or saved after the first render (announced by backend.ts).
   useEffect(() => {
-    const handler = () => setIgPosts(readIgPosts());
-    window.addEventListener('hs_ig_updated', handler);
-    return () => window.removeEventListener('hs_ig_updated', handler);
+    const handler = () => { setIgPosts(readIgPosts()); setHpConfig(cachedHomepageConfig()); };
+    window.addEventListener('hs_social_updated', handler);
+    return () => window.removeEventListener('hs_social_updated', handler);
   }, []);
 
-  const [hpConfig, setHpConfig] = useState<{ ml: string[]; na: string[]; ig?: string[] } | null>(() => {
-    try { return JSON.parse(localStorage.getItem('hs_homepage_config') || 'null'); } catch { return null; }
-  });
+  const [hpConfig, setHpConfig] = useState<{ ml: string[]; na: string[]; ig?: string[] } | null>(cachedHomepageConfig);
   useEffect(() => {
     // Server is authoritative when one is reachable; otherwise the cached copy stands.
     getHomepageConfig()
       .then(cfg => {
         if (!cfg) return;
         setHpConfig(cfg);
-        // Published posts beat this browser's copy — that is the whole point of
-        // publishing them. An empty list does not: it means nobody has curated
-        // the section, not that the section should be blank, and treating it as
-        // a value let one unrelated homepage save replace the store's posts
-        // with stock portraits for every visitor.
-        if (Array.isArray(cfg.ig) && cfg.ig.length) setIgPosts(cfg.ig);
+        setIgPosts(readIgPosts());
       })
       .catch(() => {});
     // Pick up admin edits made in another tab

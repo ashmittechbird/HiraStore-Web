@@ -70,13 +70,13 @@ test('homepage: saving publishes the selection the home page reads', async ({ pa
   await openAdmin(page);
   await section(page, 'Homepage');
   await expect(page.getByRole('heading', { name: 'Most Loved Pieces' })).toBeVisible();
-  // Saving with nothing ticked keeps the default picks, and creates the file
-  // the storefront looks for — so the shop stops logging a 404 for it.
-  await page.getByRole('button', { name: 'Save Homepage' }).click();
-  await expect(page.getByText(/saved/i).first()).toBeVisible();
-  const cfg = await request.get('/files/homepage_config.json');
-  expect(cfg.status()).toBe(200);
-  const body = await cfg.json();
+  // Saving with nothing ticked keeps the default picks; it lands in the
+  // database, where every visitor's storefront reads it.
+  await Promise.all([
+    page.waitForResponse(r => r.url().includes('hira.api.settings.save_store_settings') && r.ok()),
+    page.getByRole('button', { name: 'Save Homepage' }).click(),
+  ]);
+  const body = (await (await request.get(SETTINGS_API)).json()).message;
   expect(Array.isArray(body.ml) && Array.isArray(body.na)).toBe(true);
 });
 
@@ -155,4 +155,67 @@ test('settings show the live backend', async ({ page }) => {
   await openAdmin(page);
   await section(page, 'Settings');
   await expect(page.getByText('Frappe / ERPNext')).toBeVisible();
+});
+
+const SETTINGS_API = '/api/method/hira.api.settings.get_store_settings';
+
+/** Save Social Links, and wait for the database to have it. */
+async function publish(page: Page) {
+  await Promise.all([
+    page.waitForResponse(r => r.url().includes('hira.api.settings.save_store_settings') && r.ok()),
+    page.getByRole('button', { name: 'Save Social Links' }).click(),
+  ]);
+}
+
+test('social links: a fresh admin browser shows what visitors see, and a saved link reaches every visitor', async ({ page, browser }) => {
+  await openAdmin(page);
+  // Nothing about the store's settings in this browser, as on any new device.
+  await page.evaluate(() => localStorage.removeItem('hs_homepage_config'));
+  await page.reload();
+  await section(page, 'Settings');
+
+  const field = (ph: string) => page.getByPlaceholder(ph);
+  // Visitors get Instagram and WhatsApp out of the box, so the form must say so.
+  await expect(field('https://instagram.com/yourhandle')).toHaveValue(/instagram\.com\//);
+  await expect(field('https://wa.me/919876543210')).toHaveValue(/wa\.me\/\d{10,}/);
+
+  const published = async () => (await (await page.request.get(SETTINGS_API)).json()).message;
+  const before = await published();
+
+  const facebook = `https://facebook.com/e2e-hira-${Date.now().toString(36)}`;
+  await field('https://facebook.com/yourpage').fill(facebook);
+  await publish(page);
+
+  // Only the links changed: the homepage picks and posts are untouched.
+  const after = await published();
+  expect(after.social.facebook).toBe(facebook);
+  for (const k of ['ml', 'na', 'ig']) expect(after[k] ?? [], k).toEqual(before[k] ?? []);
+
+  // A different browser, with nothing saved, gets the link from the server.
+  const visitor = await browser.newPage();
+  await visitor.goto('/about');
+  await expect(visitor.getByRole('contentinfo').getByRole('link', { name: 'Facebook' })).toHaveAttribute('href', facebook);
+
+  // Removing it is published the same way.
+  await page.getByRole('button', { name: 'Remove' }).nth(1).click();
+  await expect(field('https://facebook.com/yourpage')).toHaveValue('');
+  await publish(page);
+  await visitor.reload();
+  await expect(visitor.getByRole('contentinfo').getByRole('link', { name: 'Instagram' })).toBeVisible();
+  await expect(visitor.getByRole('contentinfo').getByRole('link', { name: 'Facebook' })).toHaveCount(0);
+  await visitor.close();
+});
+
+test('instagram posts: the admin slots hold the posts the home page shows', async ({ page }) => {
+  await openAdmin(page);
+  await page.evaluate(() => localStorage.removeItem('hs_homepage_config'));
+  await page.goto('/');
+  const firstEmbed = await page.locator('.ig-embed-item iframe').first().getAttribute('src');
+  const postId = firstEmbed!.match(/\/(p|reel)\/([^/]+)/)![2];
+
+  await page.goto('/admin');
+  await expect(page.getByText('Total Revenue')).toBeVisible();
+  await section(page, 'Settings');
+  const slots = page.locator('input[placeholder*="instagram.com/p/"]');
+  await expect(slots.first()).toHaveValue(new RegExp(postId));
 });

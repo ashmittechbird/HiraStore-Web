@@ -1,0 +1,22 @@
+# Product photos re-upscaled with Real-ESRGAN x4plus (realesrgan-ncnn-vulkan
+# 20220424), Nov 2026, from the thumbnails embedded in the inventory workbook
+# (120-490px wide). They replace the softer faithful-SR versions listed in
+# enhanced.txt. Each was checked side by side against the previous photo at
+# shop-card size; THSN084 was rejected because the AI turned its beaded discs
+# into a lattice. Saved at full upscaled size (long edge <= 1600), JPEG q92
+# 4:4:4; card copies <CODE>.sm.jpeg at 600px, q88.
+#
+# These are still AI reconstructions of tiny originals. Replace them with the
+# store's camera originals when available (scripts/import-photos.mjs).
+THSE060
+THSE110
+THSE113
+THSE121
+THSHA001
+THSN083
+THSN117
+THSP001
+THSP015
+THSP016
+THSP018
+THSR014

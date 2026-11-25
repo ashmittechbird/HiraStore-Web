@@ -10,6 +10,7 @@ import type { BookingRow, HomepageConfig } from '@/lib/backend';
 import { socialLinks, DEFAULT_IG_POSTS } from '@/lib/contact';
 import type { Mode } from '@/lib/backend';
 import ShopOrder from './ShopOrder';
+import ProductPhotos from './ProductPhotos';
 import './admin.css';
 
 // ─── TYPES ───────────────────────────────────────────────────────────
@@ -262,18 +263,37 @@ async function uploadImage(file: File): Promise<string | null> {
   if ((await detectMode()) === 'demo') {
     return db.saveFile(file.name, await fileToDataUrl(file));
   }
+  // hira's own upload keeps the photo at full quality: Frappe's re-saves any
+  // JPEG carrying EXIF (every phone photo) at quality 75.
+  const viaHira = await postFile('/api/method/hira.api.photos.upload_photo', file);
+  if (viaHira.ok) return viaHira.url;
+  if (viaHira.status !== 404 && !/Failed to get method/i.test(viaHira.error)) throw new Error(viaHira.error);
+  const viaFrappe = await postFile('/api/method/upload_file', file, { is_private: '0' });
+  if (!viaFrappe.ok) throw new Error(viaFrappe.error);
+  return viaFrappe.url;
+}
+
+async function postFile(url: string, file: File, extra: Record<string, string> = {}) {
   const fd = new FormData();
   fd.append('file', file, file.name);
-  fd.append('is_private', '0');
-  const r = await fetch('/api/method/upload_file', {
+  for (const [k, v] of Object.entries(extra)) fd.append(k, v);
+  const r = await fetch(url, {
     method: 'POST',
     credentials: 'include',
     headers: { 'X-Frappe-CSRF-Token': await csrfToken() },
     body: fd,
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`Upload failed (${r.status})`);
-  return d.message?.file_url || d.file_url || null;
+  const error = r.ok ? '' : serverMessage(d) || `Upload failed (${r.status})`;
+  return { ok: r.ok, status: r.status, error, url: (d.message?.file_url || d.file_url || null) as string | null };
+}
+
+function serverMessage(d: { _server_messages?: string; exception?: string }): string {
+  try {
+    const msgs = JSON.parse(d._server_messages || '[]') as string[];
+    if (msgs.length) return JSON.parse(msgs[0]).message || '';
+  } catch { /* fall through */ }
+  return d.exception || '';
 }
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────
@@ -1159,6 +1179,7 @@ export default function AdminPage() {
 
               {/* ── SETTINGS ── */}
               {page === 'settings' && <>
+                {mode === 'frappe' && <ProductPhotos />}
                 <div className="settings-section">
                   <h2>Account</h2>
                   <p className="desc">Logged in as <strong>{currentUser}</strong></p>

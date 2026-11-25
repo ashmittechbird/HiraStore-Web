@@ -4,7 +4,7 @@ import { getStorefrontItem } from '@/lib/backend';
 import { useCart } from '@/store/cart';
 import { useWishlist } from '@/store/wishlist';
 import { notify } from '@/store/notify';
-import { itemImage, itemImages, itemPrice, itemName, itemCategory } from '@/lib/api';
+import { itemImage, itemImages, itemPrice, itemName, itemCategory, photoSrcSet } from '@/lib/api';
 import { categoryHref } from '@/lib/categories';
 import { useSeo, type Seo } from '@/lib/seo';
 import {
@@ -188,6 +188,9 @@ export default function ProductPage() {
           >
             <img
               src={images[activeIdx]}
+              // Zoomed in, the browser takes src: the full photo.
+              srcSet={zoomed ? undefined : photoSrcSet(images[activeIdx])}
+              sizes="(max-width: 768px) 100vw, 50vw"
               alt={name}
               className="main-img"
               key={images[activeIdx]}

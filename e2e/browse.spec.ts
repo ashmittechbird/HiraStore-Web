@@ -180,26 +180,42 @@ test('every footer link goes somewhere real', async ({ page, request }) => {
 
 test.describe('shop card photos are sharp', () => {
   // Cards crop to 3:4, so a landscape photo fills the card by its height. The
-  // srcset must say so, or a 2x/3x screen gets the 600px copy stretched.
-  const cardSrc = async (page: import('@playwright/test').Page, code: string) => {
+  // srcset must say so, or a 2x/3x screen gets a small copy stretched. Works
+  // for bundled photos and for photos kept in ERPNext alike.
+  const cardPhoto = async (page: import('@playwright/test').Page, code: string) => {
     const img = page.locator(`[data-id="${code}"] img`).first();
     await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate(i => (i as HTMLImageElement).currentSrc)).toContain(`/${code}`);
-    return img.evaluate(i => (i as HTMLImageElement).currentSrc);
+    await expect.poll(() => img.evaluate(i => (i as HTMLImageElement).currentSrc)).not.toBe('');
+    return img.evaluate(async el => {
+      const i = el as HTMLImageElement;
+      const file = new Image();
+      file.src = i.currentSrc;
+      await file.decode();
+      const candidates = i.srcset.split(',').map(c => c.trim().split(/\s+/)).map(([url, w]) => ({ url, w: parseInt(w, 10) }));
+      const largest = candidates.sort((a, b) => b.w - a.w)[0]?.url;
+      const box = i.getBoundingClientRect();
+      return {
+        src: i.currentSrc,
+        isLargest: !!largest && new URL(largest, location.href).href === i.currentSrc,
+        sharpEnough: file.naturalHeight >= Math.round(box.height * devicePixelRatio) - 1,
+      };
+    });
   };
 
   test.describe('on a 2x screen', () => {
     test.use({ deviceScaleFactor: 2, viewport: { width: 1280, height: 900 } });
 
-    test('a landscape photo loads the full-size copy, not the card copy', async ({ page }) => {
+    test('a landscape photo loads a copy big enough for the card', async ({ page }) => {
       await page.goto('/shop?cat=Necklaces');
-      expect(await cardSrc(page, 'THSN096')).not.toContain('.sm.');
+      const p = await cardPhoto(page, 'THSN096');
+      expect(p.sharpEnough || p.isLargest, p.src).toBe(true);
     });
   });
 
-  test('on a 1x screen a portrait photo still uses the lighter card copy', async ({ page }) => {
+  test('on a 1x screen a card still uses a lighter copy', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/shop?cat=Necklaces');
-    expect(await cardSrc(page, 'THSN079')).toContain('THSN079.sm.jpeg');
+    const p = await cardPhoto(page, 'THSN079');
+    expect(p.isLargest, p.src).toBe(false);
   });
 });

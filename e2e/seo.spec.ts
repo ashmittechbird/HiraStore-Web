@@ -51,7 +51,7 @@ test.describe('in the running app', () => {
     await expect(page).toHaveTitle(`${item.item_name} | ${item.item_group.replace(/^Accessories - /, '')} | The Hira Store`);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', `${SITE}/product/${item.name}/`);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'product');
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', new RegExp(`^${SITE}/catalog_images/${item.name}\\.jpeg`));
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', new RegExp(`^${SITE}/(catalog_images|files)/${item.name}\\.jpeg`));
     await expect(page.locator('meta[property="product:price:amount"]')).toHaveAttribute('content', item.standard_rate.toFixed(2));
 
     const blocks = ldBlocks(await page.content());

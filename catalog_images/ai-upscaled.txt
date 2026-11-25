@@ -20,3 +20,9 @@ THSP015
 THSP016
 THSP018
 THSR014
+
+# THSE121 and THSN117, redone: the thumbnail shrunk to 0.8x first (drops the
+# JPEG speckle the first pass turned into grain), Real-ESRGAN x4plus, then
+# Lanczos to 920px tall so a Retina shop card never stretches it, and a light
+# unsharp mask. Same design as the source; still a reconstruction of a
+# 135-178px original.

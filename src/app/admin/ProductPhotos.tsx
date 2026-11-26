@@ -8,9 +8,15 @@ import { call } from '@/lib/backend';
  * Once a photo is in ERPNext the store replaces it from Products (or the desk)
  * with no code change, and the shop serves it at every size it needs
  * (hira/photos.py). The move copies the files as they are — no quality lost.
+ *
+ * The same job brings moved photos up to date when the catalogue's copy has
+ * been improved since, as long as the store hasn't replaced the photo.
  */
 
-interface ImportState { state: 'queued' | 'running' | 'done'; done: number; total: number; failed: string[] }
+interface ImportState {
+  state: 'queued' | 'running' | 'done'; done: number; total: number; failed: string[];
+  moved?: number; updated?: number;
+}
 interface Status { total: number; in_erpnext: number; import: ImportState | null }
 
 export default function ProductPhotos() {
@@ -57,21 +63,24 @@ export default function ProductPhotos() {
           <strong>{status.in_erpnext} of {status.total}</strong> products have their photo in ERPNext.
           {left > 0
             ? ' The rest still use the photos built into the site, which only a developer can change.'
-            : ' Replace any of them from Products — the shop picks up the new photo at once.'}
+            : ' Replace any of them from Products — the shop picks up the new photo at once.'
+              + ' When the site ships improved catalogue photos, update brings them in; photos you replaced are left alone.'}
         </p>
       )}
       {run && (
         <p className="desc" role="status">
           {run.state === 'done'
-            ? `Moved ${run.done - run.failed.length} of ${run.total}.`
-            : `Moving photos… ${run.done} of ${run.total}`}
+            ? `Done: ${run.moved ?? run.done - run.failed.length} moved, ${run.updated ?? 0} updated from the catalogue.`
+            : `Checking photos… ${run.done} of ${run.total}`}
           {run.failed.length > 0 && ` ${run.failed.length} could not be moved: ${run.failed.slice(0, 5).join('; ')}`}
         </p>
       )}
       {error && <p className="desc" role="alert" style={{ color: 'var(--red)' }}>{error}</p>}
-      {status && left > 0 && (
-        <button type="button" className="btn btn-gold" style={{ marginTop: 12 }} disabled={starting || running} onClick={start}>
-          {running ? 'Moving…' : starting ? 'Checking…' : `Move ${left} photos into ERPNext`}
+      {status && (
+        <button type="button" className={left > 0 ? 'btn btn-gold' : 'btn btn-outline'} style={{ marginTop: 12 }}
+          disabled={starting || running} onClick={start}>
+          {running ? 'Working…' : starting ? 'Checking…'
+            : left > 0 ? `Move ${left} photos into ERPNext` : 'Update photos from the catalogue'}
         </button>
       )}
     </div>

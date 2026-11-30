@@ -15,6 +15,9 @@
 # THSE123 THSE128 THSE145 THSN056 THSN084 THSN089 THSN109 THSN139 THSN144
 # THSN151 THSN154 THSP010 THSR015 THSR016 THST003.
 #
+# THSN135 was redone from its workbook thumbnail (173x238) at full size, with
+# no 0.8x shrink first: at that size the shrink cost more detail than speckle.
+#
 # These are still AI reconstructions of small originals. Replace them with the
 # store's camera originals when available (Admin -> Products).
 

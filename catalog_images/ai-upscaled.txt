@@ -27,8 +27,9 @@
 # and its right edge is trimmed to drop the supplier's name. THSN144's
 # workbook cell held two photos stacked; it now shows only the top one (the
 # grey pearl necklace), with the gallery arrow painted out. THSN149's cell
-# held two as well; it keeps the top one. The lower necklaces are products of
-# their own: THSN159 (from THSN144) and THSN158 (from THSN149).
+# held two as well; it keeps the top one. The lower one is THSN151, already
+# in the shop with its own photo. THSN144's lower necklace has no row in
+# either workbook; it is listed as THSN159 until the store says otherwise.
 #
 # These are still AI reconstructions of small originals. Replace them with the
 # store's camera originals when available (Admin -> Products).

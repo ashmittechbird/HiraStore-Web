@@ -1,6 +1,6 @@
 # The Hira Store
 
-> Handcrafted silver and fine jewelry made for everyday wear — earrings, necklaces, bangles and bracelets, pendants, rings and accessories. 252 pieces from $15 to $1,100, shipped from San Jose, California.
+> Handcrafted silver and fine jewelry made for everyday wear — earrings, necklaces, bangles and bracelets, pendants, rings and accessories. 254 pieces from $15 to $1,100, shipped from San Jose, California.
 
 Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leaves the shop.
 
@@ -25,7 +25,7 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 
 ## Collections
 - [Earrings](https://hirastore.techbirdit.in/shop?cat=Earrings): 96 pieces, $15–$295
-- [Necklaces](https://hirastore.techbirdit.in/shop?cat=Necklaces): 80 pieces, $50–$950
+- [Necklaces](https://hirastore.techbirdit.in/shop?cat=Necklaces): 82 pieces, $50–$950
 - [Bangles & Bracelets](https://hirastore.techbirdit.in/shop?cat=Bangles%20%26%20Bracelets): 17 pieces, $65–$595
 - [Pendants](https://hirastore.techbirdit.in/shop?cat=Pendants): 16 pieces, $35–$255
 - [Ring](https://hirastore.techbirdit.in/shop?cat=Accessories%20-%20Ring): 14 pieces, $30–$135
@@ -224,6 +224,8 @@ Prices are in US dollars. Most pieces are one of a kind: once sold, a piece leav
 - [Necklace THSN155](https://hirastore.techbirdit.in/product/THSN155/) (THSN155): $850
 - [Necklace THSN156](https://hirastore.techbirdit.in/product/THSN156/) (THSN156): $345
 - [Necklace THSN157](https://hirastore.techbirdit.in/product/THSN157/) (THSN157): $575
+- [Necklace THSN158](https://hirastore.techbirdit.in/product/THSN158/) (THSN158): $695
+- [Necklace THSN159](https://hirastore.techbirdit.in/product/THSN159/) (THSN159): $215
 
 ### Bangles & Bracelets
 

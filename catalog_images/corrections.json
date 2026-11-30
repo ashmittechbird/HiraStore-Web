@@ -82,6 +82,24 @@
       "weight_raw": "106.47",
       "status": "Available",
       "note": "Was a second THSP006, whose photo is the Kemp pendant. Needs THSP020.jpeg."
+    },
+    {
+      "product_id": "THSN158",
+      "description": "",
+      "category": "Necklace",
+      "final_price_usd": 695,
+      "weight_raw": "",
+      "status": "Available",
+      "note": "The lower of two necklaces stacked in THSN149's workbook photo (triangle links, green drop). Price copied from THSN149's row until the store confirms it."
+    },
+    {
+      "product_id": "THSN159",
+      "description": "",
+      "category": "Necklace",
+      "final_price_usd": 215,
+      "weight_raw": "",
+      "status": "Available",
+      "note": "The lower of two necklaces stacked in THSN144's workbook photo (gold chain, coloured stones, green drop). Price copied from THSN144's row until the store confirms it."
     }
   ]
 }

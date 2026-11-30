@@ -19,7 +19,9 @@
 # no 0.8x shrink first: at that size the shrink cost more detail than speckle.
 # THSN069 and THSN115 were redone the same way. THSN089, one of the 21, was
 # redone with the colour and detail locks of faithful_sr (detail cap 2.2),
-# which kept its saree print and pendant as they are.
+# which kept its saree print and pendant as they are. THSN084, also one of
+# the 21, was upscaled from its workbook thumbnail enlarged 1.5x first: at
+# that scale the AI keeps the pearls as pearls instead of a lattice.
 #
 # THSN022 is turned upright (clasp at the top), so it fills a portrait card,
 # and its right edge is trimmed to drop the supplier's name. THSN144's

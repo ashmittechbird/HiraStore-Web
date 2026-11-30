@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ADMIN, apiSession, call, freshStorage, signIn } from './helpers';
 import shopOrder from '../src/data/shop-order.json';
+import photoQuality from '../src/data/photo-quality.json';
 
 /** What a shopper sees first, and what they're told when the cart changes. */
 
@@ -43,11 +44,15 @@ test.describe('cart notifications', () => {
 
 test.describe('which pieces a section opens on', () => {
   for (const section of ['All', 'Earrings', 'Necklaces']) {
-    test(`${section} opens on its hand-picked pieces`, async ({ page }) => {
+    test(`${section} opens on its hand-picked pieces, then the sharpest photos`, async ({ page }) => {
       await page.goto(section === 'All' ? '/shop' : `/shop?cat=${encodeURIComponent(section)}`);
       await expect(page.getByRole('list', { name: 'Products' }).getByRole('listitem').first()).toBeVisible();
+      const shown = (await codes(page)) as string[];
       const lead = (shopOrder as Record<string, string[]>)[section].slice(0, 10);
-      expect((await codes(page)).slice(0, 10)).toEqual(lead);
+      expect(shown.slice(0, lead.length)).toEqual(lead);
+      // 0 sharp … 3 worst: no blurrier photo comes before a sharper one.
+      const grades = shown.map(c => (photoQuality as Record<string, number>)[c] ?? 0);
+      expect(grades).toEqual([...grades].sort((a, b) => a - b));
     });
   }
 
@@ -60,6 +65,10 @@ test.describe('which pieces a section opens on', () => {
       await page.locator('.sb-nav').getByRole('button', { name: /^Shop Order/ }).click();
       await page.getByRole('tab', { name: 'Earrings' }).click();
       await expect(page.getByText('Built-in picks')).toBeVisible();
+      const shopper = await page.context().newPage();
+      await shopper.goto('/shop?cat=Earrings');
+      const opensOn = await shopper.getByRole('list', { name: 'Products' }).getByRole('listitem').first().getAttribute('data-id');
+      await shopper.close();
 
       await page.getByRole('searchbox', { name: 'Find a piece to pin' }).fill(code);
       await page.getByRole('list', { name: 'Other pieces' }).getByRole('button', { name: 'Pin' }).click();
@@ -92,7 +101,7 @@ test.describe('which pieces a section opens on', () => {
       ]);
       await page.goto('/shop?cat=Earrings');
       await expect(page.getByRole('list', { name: 'Products' }).getByRole('listitem').first())
-        .toHaveAttribute('data-id', (shopOrder as Record<string, string[]>).Earrings[0]);
+        .toHaveAttribute('data-id', opensOn!);
     } finally {
       await call(admin, 'hira.api.settings.save_store_settings', { changes: JSON.stringify({ shop_order: { Earrings: null } }) });
       await admin.dispose();

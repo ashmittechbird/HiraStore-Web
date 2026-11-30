@@ -377,7 +377,8 @@ fs.writeFileSync(path.join(root, 'src/data/catalog.json'), JSON.stringify(items)
 writeSitemap(items);
 writeLlmsTxt(items);
 writePhotoVersions();
-writeShopOrder(items);
+const quality = writePhotoQuality(items);
+writeShopOrder(items, quality);
 
 const named = items.filter(i => i.custom_short_description).length;
 const weighed = items.filter(i => i.weight_per_unit > 0).length;
@@ -609,14 +610,44 @@ function writePhotoVersions() {
 }
 
 /**
+ * How sharp each on-sale photo is (catalog_images/photo-quality.json), as
+ * { code: 1 soft | 2 blurry | 3 worst } — sharp photos aren't listed. The shop
+ * and homepage sort by it (lib/shopOrder). Returns the grade of every on-sale
+ * code, 0 for sharp.
+ */
+function writePhotoQuality(items) {
+  const file = path.join(root, 'catalog_images', 'photo-quality.json');
+  const raw = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  const onSale = new Set(items.filter(i => !i.disabled).map(i => i.name));
+  const grade = new Map([...onSale].map(c => [c, 0]));
+  const out = {};
+  ['soft', 'blurry', 'worst'].forEach((group, i) => {
+    for (const code of raw[group] || []) {
+      if (!onSale.has(code)) continue;
+      if (out[code]) console.warn(`  photo-quality: ${code} is listed twice; keeping "${group}"`);
+      out[code] = i + 1;
+      grade.set(code, i + 1);
+    }
+  });
+  fs.writeFileSync(path.join(root, 'src/data/photo-quality.json'), JSON.stringify(out));
+  const count = n => [...grade.values()].filter(g => g === n).length;
+  console.log(`  photo quality: ${count(0)} sharp, ${count(1)} soft, ${count(2)} blurry, ${count(3)} worst`);
+  return grade;
+}
+
+/**
  * The pieces each shop section opens on (catalog_images/shop-order.json).
  *
  * Checked here rather than trusted: a code that has sold out or been mistyped
  * is dropped with a warning, so the shop never reserves a top spot for a piece
  * it can't show. Unknown section names fail the build — they'd silently do
  * nothing.
+ *
+ * A pick never outranks a sharper photo: picks are taken in order of photo
+ * quality, and one is dropped when the section has a sharper unpicked piece,
+ * since everything unpicked follows sorted by quality.
  */
-function writeShopOrder(items) {
+function writeShopOrder(items, quality) {
   const file = path.join(root, 'catalog_images', 'shop-order.json');
   const out = path.join(root, 'src/data/shop-order.json');
   if (!fs.existsSync(file)) {
@@ -639,7 +670,13 @@ function writeShopOrder(items) {
       else if (section !== 'All' && onSale.get(code) !== section) console.warn(`  shop-order: ${code} is in "${onSale.get(code)}", not "${section}"; skipped`);
       else if (!kept.includes(code)) kept.push(code);
     }
-    order[section] = kept;
+    const inSection = [...onSale].filter(([, g]) => section === 'All' || g === section).map(([c]) => c);
+    const bestUnpicked = Math.min(4, ...inSection.filter(c => !kept.includes(c)).map(c => quality.get(c)));
+    const dropped = kept.filter(c => quality.get(c) > bestUnpicked);
+    if (dropped.length) console.warn(`  shop-order: ${dropped.join(', ')} not pinned in "${section}"; sharper photos come first`);
+    order[section] = kept
+      .filter(c => quality.get(c) <= bestUnpicked)
+      .sort((a, b) => quality.get(a) - quality.get(b));
   }
   fs.writeFileSync(out, JSON.stringify(order));
   console.log(`  shop order: ${Object.keys(order).length} sections lead with hand-picked pieces`);

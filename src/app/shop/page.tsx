@@ -269,9 +269,10 @@ function ShopContent() {
     else if (sort === 'price-desc') result.sort((a,b) => itemPrice(b as Parameters<typeof itemPrice>[0]) - itemPrice(a as Parameters<typeof itemPrice>[0]));
     else if (sort === 'name-asc') result.sort((a,b) => itemName(a as Parameters<typeof itemName>[0]).localeCompare(itemName(b as Parameters<typeof itemName>[0])));
     // Featured: the section's pinned pieces (Admin → Shop Order, else the
-    // built-in picks), then described pieces, then newest. See lib/shopOrder.
+    // built-in picks), then the sharpest photos, described pieces, newest.
+    // See lib/shopOrder.
     else result = sortFeatured(result, pinnedFor(category, savedOrder),
-      p => itemId(p as Parameters<typeof itemId>[0]), p => isDescribed(p) === 1);
+      p => itemId(p as Parameters<typeof itemId>[0]), p => isDescribed(p) === 1, p => p.image as string | undefined);
     return result;
   }, [allProducts, category, search, sort, savedOrder]);
 

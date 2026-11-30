@@ -1,0 +1,47 @@
+{
+  "_README": [
+    "How sharp each product photo is, so every shop section and homepage rail",
+    "opens on its best photographs and the softest sink to the end.",
+    "",
+    "Graded from the source each photo came from (Nov 2026): a camera original or",
+    "a large workbook image is sharp; a mid-size thumbnail, AI-upscaled, is soft",
+    "on big screens; a thumbnail under ~300px, AI-upscaled, is blurry. 'worst' are",
+    "small thumbnails the AI could not sharpen without changing the design",
+    "(ai-upscaled.txt) and pieces whose photo is part of another one.",
+    "",
+    "Anything not listed is sharp. A photo the store uploads from Admin ->",
+    "Products counts as sharp whatever is listed here, so replacing a blurry",
+    "photo moves the piece up with no edit. When a camera original replaces a",
+    "photo here, delete its code."
+  ],
+
+  "soft": [
+    "THSE001", "THSE002", "THSE003", "THSE004", "THSE005", "THSE006", "THSE010", "THSE012", "THSE014", "THSE018",
+    "THSE020", "THSE021", "THSE024", "THSE027", "THSE029", "THSE032", "THSB001", "THSB002", "THSE033_34", "THSN002",
+    "THSE035", "THSB004", "THSE036", "THSE039", "THSB005", "THSE040", "THSE041", "THSN004", "THSN006", "THSN009",
+    "THSN012", "THSE042", "THSA001", "THSB006", "THSE045", "THSR002", "THSW001_02", "THSR006", "THSB013", "THSB015",
+    "THSN022", "THSE054", "THSC001-2", "THSA002", "THSA003", "THSA004", "THSA005", "THSA007", "THSA010", "THSA011",
+    "THSA012", "THSA013", "THSA015", "THSA016", "THSA017", "THSA018", "THSHB001", "THSHB002", "THSHA001", "THSA019",
+    "THSN027", "THSN031", "THSN036", "THSN037", "THSN038", "THSN039", "THSN040", "THSP001", "THSNC002", "THSP002",
+    "THSP004", "THSP005", "THSE059", "THSE060", "THSE061", "THSR007", "THSE064", "THSE065", "THSE066", "THSE068",
+    "THSP007", "THSP008", "THSP009", "THSN046", "THSN047", "THSE069", "THST001", "THST004", "THST006", "THSE081",
+    "THSN088", "THSN091", "THSE083", "THSE090", "THSE148", "THSB034", "THSN155", "THSB035", "THSE149", "THSE150",
+    "THSE151", "THSE152", "THSE153", "THSE154", "THSN156", "THSE155", "THSN157", "THSE156", "THSE157", "THSB036",
+    "THSP017", "THSP018"
+  ],
+
+  "blurry": [
+    "THSE044", "THSE052", "THSN056", "THST003", "THSN069", "THSN078", "THSN082", "THSN083", "THSN084", "THSN089",
+    "THSE082", "THSE089", "THSB023", "THSE097", "THSB025", "THSN107", "THSN112", "THSE099", "THSE102", "THSE103",
+    "THSE106", "THSE110", "THSB026", "THSP015", "THSP016", "THSE113", "THSE114", "THSN115", "THSE118", "THSN117",
+    "THSN119", "THSE121", "THSN121", "THSN123", "THSN124", "THSE126", "THSE127", "THSE130", "THSN126", "THSN127",
+    "THSE132", "THSN129", "THSE136", "THSN133", "THSN134", "THSN135", "THSN137", "THSE139", "THSE140", "THSR014",
+    "THSN140", "THSE141", "THSE142", "THSB033", "THSN143", "THSN147", "THSE147", "THSN149", "THSN151", "THSN152",
+    "THSN154", "THSR017"
+  ],
+
+  "worst": [
+    "THSE098", "THSN109", "THSE100", "THSE104", "THSE105", "THSE107", "THSE119", "THSE123", "THSE128", "THSN139",
+    "THSR015", "THSR016", "THSE145", "THSN144", "THSN159"
+  ]
+}

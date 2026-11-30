@@ -17,6 +17,14 @@
 #
 # THSN135 was redone from its workbook thumbnail (173x238) at full size, with
 # no 0.8x shrink first: at that size the shrink cost more detail than speckle.
+# THSN069 and THSN115 were redone the same way. THSN089, one of the 21, was
+# redone with the colour and detail locks of faithful_sr (detail cap 2.2),
+# which kept its saree print and pendant as they are.
+#
+# THSN022 is turned upright (clasp at the top), so it fills a portrait card,
+# and its right edge is trimmed to drop the supplier's name. THSN144's
+# workbook cell held two photos stacked; it now shows only the top one (the
+# grey pearl necklace), with the gallery arrow painted out.
 #
 # These are still AI reconstructions of small originals. Replace them with the
 # store's camera originals when available (Admin -> Products).

@@ -10,9 +10,9 @@
     "model shots and clean backgrounds lead; hand-held, cluttered or blurry",
     "photos don't. A dozen per section so the first ten stay full if one sells.",
     "",
-    "The store overrides this per product with 'Shop position' in Admin →",
-    "Products (or the Item's Shop Position field in the desk): any piece given",
-    "a position comes before everything here.",
+    "The store rearranges any section in Admin → Shop Order, which replaces",
+    "these picks for that section. A pick whose photo is softer than an",
+    "unpicked piece in its section is left out (photo-quality.json).",
     "",
     "Codes that are no longer on sale are skipped; the build warns about them."
   ],

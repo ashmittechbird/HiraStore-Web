@@ -6,6 +6,7 @@ import { useWishlist } from '@/store/wishlist';
 import { cachedHomepageConfig, getHomepageConfig, getStorefrontItems } from '@/lib/backend';
 import { instagramHandle, instagramUrl, useSocialLinks, DEFAULT_IG_POSTS } from '@/lib/contact';
 import { categoryHref } from '@/lib/categories';
+import { photoGrade } from '@/lib/shopOrder';
 
 const SI = `${import.meta.env.BASE_URL}site-images`;
 
@@ -322,9 +323,11 @@ export default function HomePage() {
   // When the admin hasn't picked a rail by hand, fall back to pieces the sheet
   // actually described. Around ninety have no description and are named from
   // their category and code, and a homepage opening on "Necklace THSN117"
-  // undersells the shop. The admin's own picks are honoured as given.
+  // undersells the shop. Sharpest photos first (lib/shopOrder). The admin's
+  // own picks are honoured as given.
   const described = allHpItems.filter(i => String(i.custom_short_description || '').trim());
-  const fallbackPool = described.length ? described : allHpItems;
+  const grade = (i: Product) => photoGrade(i.name || '', i.image);
+  const fallbackPool = [...(described.length ? described : allHpItems)].sort((a, b) => grade(a) - grade(b));
 
   const mostLoved = hpConfig?.ml?.length
     ? selectInOrder(hpConfig.ml).slice(0, 8)
@@ -332,7 +335,7 @@ export default function HomePage() {
 
   const newArrivals = hpConfig?.na?.length
     ? selectInOrder(hpConfig.na).slice(0, 8)
-    : [...fallbackPool].sort((a, b) => (b.name || '') > (a.name || '') ? 1 : -1).slice(0, 4);
+    : [...fallbackPool].sort((a, b) => grade(a) - grade(b) || ((b.name || '') > (a.name || '') ? 1 : -1)).slice(0, 4);
 
   // Diagnostic for admins: log when a selection is saved but renders empty (mismatch).
   useEffect(() => {

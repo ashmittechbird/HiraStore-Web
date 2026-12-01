@@ -119,8 +119,10 @@ export default function Navbar() {
                 </div>
               )}
             </li>
-            {mains.slice(0, 3).map(c => (
-              <li key={c.name}><Link to={categoryHref(c.name)}>{c.name}</Link></li>
+            {/* The bar keeps to one line: on narrower screens the later
+                categories step back into the Shop All panel (CSS below). */}
+            {mains.slice(0, 3).map((c, i) => (
+              <li key={c.name} className={`nav-cat nav-cat-${i + 1}`}><Link to={categoryHref(c.name)}>{c.name}</Link></li>
             ))}
             <li><Link to="/about">Our Story</Link></li>
           </ul>
@@ -270,7 +272,7 @@ export default function Navbar() {
           letter-spacing: .14em; text-transform: uppercase; color: var(--text-light);
           border-bottom: 1px solid var(--border); margin-bottom: 4px;
         }
-        .nav-links a { font-size: 12px; font-weight: 500; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.05em; transition: color 0.3s; position: relative; }
+        .nav-links a { font-size: 12px; font-weight: 500; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.05em; transition: color 0.3s; position: relative; white-space: nowrap; }
         .nav-links a::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 1px; background: var(--text-main); transition: width 0.3s var(--ease-out); }
         .nav-links a:hover::after { width: 100%; }
         .nav-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; color: var(--text-main); transition: transform 0.2s var(--ease-out); position: relative; }
@@ -332,6 +334,16 @@ export default function Navbar() {
         .mnav-foot-link svg { width: 17px; height: 17px; flex-shrink: 0; }
         .mnav-foot-link:active { background: #fff; }
         .mnav-foot-link.admin { color: var(--accent-gold); }
+
+        /* One line at every width: tighter spacing first, then the later
+           categories move into the Shop All panel, which lists them all. */
+        @media (max-width: 1360px) {
+          .nav { padding: 0 28px; }
+          .nav-links { gap: 24px; }
+        }
+        @media (max-width: 1290px) { .nav-cat-3 { display: none; } }
+        @media (max-width: 1080px) { .nav-cat-2 { display: none; } }
+        @media (max-width: 960px) { .nav-cat-1 { display: none; } }
 
         @media (max-width: 768px) {
           .nav { padding: 0 16px; height: 60px; }

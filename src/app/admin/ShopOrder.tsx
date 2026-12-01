@@ -60,7 +60,7 @@ export default function ShopOrder({ saving, publish }: Props) {
   const pinnedCodes = (draft === undefined ? pinnedFor(section, saved) : draft === null ? pinnedFor(section, {}) : draft)
     .filter(c => byCode.has(c));
   const pinned = pinnedCodes.map(c => byCode.get(c)!);
-  const rest = sortFeatured(inSection.filter(r => !pinnedCodes.includes(code(r))), [], code, described);
+  const rest = sortFeatured(inSection.filter(r => !pinnedCodes.includes(code(r))), [], code, described, r => r.image);
   const q = search.trim().toLowerCase();
   const restShown = q
     ? rest.filter(r => `${itemName(r as Parameters<typeof itemName>[0])} ${code(r)}`.toLowerCase().includes(q))
@@ -91,7 +91,7 @@ export default function ShopOrder({ saving, publish }: Props) {
     <div className="so">
       <p className="so-intro">
         Choose which pieces each section of the shop opens on. <strong>Pinned</strong> pieces come first, in the
-        order below; everything else follows automatically. Each section is arranged on its own.
+        order below; everything else follows automatically, sharpest photos first. Each section is arranged on its own.
       </p>
 
       <div className="so-tabs" role="tablist" aria-label="Shop section">
@@ -111,7 +111,7 @@ export default function ShopOrder({ saving, publish }: Props) {
         </span>
       </div>
       {pinned.length === 0 ? (
-        <p className="so-empty">Nothing pinned — this section shows described pieces first, then the newest.</p>
+        <p className="so-empty">Nothing pinned — this section shows the sharpest photos first, then the rest.</p>
       ) : (
         <ol className="so-list" aria-label="Pinned pieces">
           {pinned.map((r, i) => (

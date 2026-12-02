@@ -45,11 +45,11 @@ async function fakeSquare(page: Page, charge: (route: Route, body: Record<string
 }
 
 async function fillShipping(page: Page) {
-  await page.getByRole('textbox', { name: '+1 (555) 000-0000' }).fill('+1 408 555 0100');
-  await page.getByRole('textbox', { name: 'Street address' }).fill('1 Test Lane');
-  await page.getByRole('textbox', { name: 'City' }).fill('San Jose');
-  await page.getByRole('textbox', { name: 'State' }).fill('CA');
-  await page.getByRole('textbox', { name: '12345' }).fill('95112');
+  await page.getByLabel(/^Phone/).fill('+1 408 555 0100');
+  await page.getByLabel(/^Address/).fill('1 Test Lane');
+  await page.getByLabel(/^City/).fill('San Jose');
+  await page.getByLabel(/^State/).fill('CA');
+  await page.getByLabel(/^ZIP/).fill('95112');
 }
 
 test.beforeEach(async ({ page }) => { await freshStorage(page); });
@@ -141,9 +141,57 @@ test('checkout will not continue with the address missing', async ({ page }) => 
   await signIn(page, shopper());
   await addToCart(page, CHEAP);
   await page.goto('/checkout');
-  await expect(page.getByRole('main').getByRole('textbox', { name: 'your@email.com' })).toHaveValue(shopper().email);
+  await expect(page.getByRole('main').getByLabel(/^Email/)).toHaveValue(shopper().email);
   await page.getByRole('button', { name: /Continue to Payment/ }).click();
   await expect(page.getByText('Please fill all required fields')).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout$/);
+});
+
+test('a cart saved at an old price, or holding a piece that is gone, is brought up to date', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('hirastore_cart', JSON.stringify({ version: 1, state: { items: [
+      { id: 'THSE001', name: 'Pure silver earrings with pink meenakari details', category: 'Earrings', price: 1, image: '', qty: 1 },
+      { id: 'THSZ999', name: 'A piece that was sold long ago', category: 'Earrings', price: 50, image: '', qty: 1 },
+    ] } }));
+  });
+  await page.goto('/cart');
+  await expect(page.getByRole('status').filter({ hasText: 'was $1.00' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'A piece that was sold long ago is no longer available' })).toBeVisible();
+  await expect(page.locator('.cart-item')).toHaveCount(1);
+  // The subtotal is the live price, not the one the cart remembered.
+  await expect(page.getByText('$65.00').first()).toBeVisible();
+});
+
+test('checkout flags a phone, ZIP or email that cannot be real, and blank-looking fields', async ({ page }) => {
+  await signIn(page, shopper());
+  await addToCart(page, CHEAP);
+  await page.goto('/checkout');
+  await fillShipping(page);
+  const main = page.getByRole('main');
+  await main.getByLabel(/^Phone/).fill('12');
+  await main.getByLabel(/^ZIP/).fill('!');
+  await main.getByLabel(/^Address/).fill('    ');
+  await page.getByRole('button', { name: /Continue to Payment/ }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByText('Please fill all required fields')).toBeVisible();
+  for (const l of [/^Address/, /^Phone/, /^ZIP/]) await expect(main.getByLabel(l)).toHaveAttribute('aria-invalid', 'true');
+  await expect(main.getByLabel(/^City/)).not.toHaveAttribute('aria-invalid', 'true');
+  // Fixing a field clears its flag, and the order can go on.
+  await main.getByLabel(/^Address/).fill('1 Market St');
+  await expect(main.getByLabel(/^Address/)).not.toHaveAttribute('aria-invalid', 'true');
+  await main.getByLabel(/^Phone/).fill('+1 408 555 0100');
+  await main.getByLabel(/^ZIP/).fill('95112');
+  await page.getByRole('button', { name: /Continue to Payment/ }).click();
+  await expect(page).toHaveURL(/\/payment$/);
+});
+
+test('pressing Enter in the promo box applies the code instead of submitting the address', async ({ page }) => {
+  await signIn(page, shopper());
+  await addToCart(page, CHEAP, 2);
+  await page.goto('/checkout');
+  await page.getByPlaceholder('Enter code').fill('WELCOME10');
+  await page.getByPlaceholder('Enter code').press('Enter');
+  await expect(page.getByText(/Coupon applied/)).toBeVisible();
   await expect(page).toHaveURL(/\/checkout$/);
 });
 

@@ -167,7 +167,7 @@ export default function Navbar() {
         <div className="mobile-nav-drawer">
           <div className="mobile-nav-header">
             <img src={`${import.meta.env.BASE_URL}site-images/hira-logo.png`} alt="Hira" style={{ height: '24px' }} />
-            <button type="button" className="mobile-nav-close" onClick={() => setMobileOpen(false)}>
+            <button type="button" className="mobile-nav-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
               <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
@@ -293,10 +293,13 @@ export default function Navbar() {
         .mobile-nav.open { pointer-events: auto; }
         .mobile-nav-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.3s; }
         .mobile-nav.open .mobile-nav-overlay { opacity: 1; }
-        .mobile-nav-drawer { position: absolute; top: 0; left: 0; bottom: 0; width: 300px; background: #fff; transform: translateX(-100%); transition: transform 0.4s var(--ease-out); display: flex; flex-direction: column; }
-        .mobile-nav.open .mobile-nav-drawer { transform: translateX(0); }
+        .mobile-nav-drawer { position: absolute; top: 0; left: 0; bottom: 0; width: 300px; background: #fff; transform: translateX(-100%); visibility: hidden; transition: transform 0.4s var(--ease-out), visibility 0s linear 0.4s; display: flex; flex-direction: column; }
+        /* Shut, the drawer is off-screen but its links were still in the tab order
+           and read out by screen readers. visibility keeps it out of both, after
+           the slide has finished. */
+        .mobile-nav.open .mobile-nav-drawer { transform: translateX(0); visibility: visible; transition: transform 0.4s var(--ease-out), visibility 0s; }
         .mobile-nav-header { padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
-        .mobile-nav-close { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+        .mobile-nav-close { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
         .mobile-nav-close svg { width: 20px; height: 20px; stroke: var(--text-main); stroke-width: 1.5; fill: none; }
         /* The scrolling half. flex:1 with min-height:0 is what actually lets it
            scroll inside the flex column — without the min-height the body grows

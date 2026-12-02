@@ -4,6 +4,7 @@ import { useCart } from '@/store/cart';
 import { useFrappeAuth } from '@/lib/frappe';
 import { validateCoupon } from '@/lib/backend';
 import { shippingFor, FREE_SHIPPING_OVER } from '@/lib/config';
+import { useCartSync, describeChanges } from '@/lib/useCartSync';
 
 export default function CartPage() {
   const { items, removeItem, updateQty, clearCart, totalItems, totalPrice } = useCart();
@@ -14,6 +15,7 @@ export default function CartPage() {
   const [appliedCode, setAppliedCode] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { changes, dismiss: dismissChanges } = useCartSync();
 
   const { currentUser } = useFrappeAuth();
 
@@ -97,6 +99,13 @@ export default function CartPage() {
         <h1>Your <em>Cart</em></h1>
         <p>{totalItems()} item{totalItems() !== 1 ? 's' : ''}</p>
       </div>
+
+      {changes.length > 0 && (
+        <div role="status" style={{ maxWidth: 980, margin: '16px auto 0', padding: '12px 16px', background: '#fff8e6', border: '1px solid #f0d58a', borderRadius: 8, color: '#6b4e00', fontSize: 13.5, lineHeight: 1.6 }}>
+          {describeChanges(changes).map(t => <div key={t}>{t}</div>)}
+          <button type="button" onClick={dismissChanges} style={{ marginTop: 6, background: 'none', border: 'none', color: '#6b4e00', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit' }}>Got it</button>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="empty-state visible">

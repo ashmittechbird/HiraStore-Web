@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useSocialLinks } from '@/lib/contact';
-import { getHomepageConfig } from '@/lib/backend';
+import { getHomepageConfig, submitContact } from '@/lib/backend';
 import { loadCategories, mainCategories, accessoryCategories, categoryHref } from '@/lib/categories';
 import type { CategoryCount } from '@/lib/categories';
 
@@ -10,6 +10,7 @@ export default function Footer() {
   const [cats, setCats] = useState<CategoryCount[]>([]);
   const [nlEmail, setNlEmail] = useState('');
   const [nlMsg, setNlMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [nlBusy, setNlBusy] = useState(false);
   // The footer is on every page, so it is what loads the published settings
   // (social links included) wherever a visitor lands.
   useEffect(() => { getHomepageConfig().catch(() => {}); }, []);
@@ -23,26 +24,35 @@ export default function Footer() {
   const mains = mainCategories(cats);
   const accessories = accessoryCategories(cats);
 
-  function handleNewsletter(e: React.FormEvent) {
+  // The address goes to the store as a Lead (the same route as the Contact
+  // page), so someone is actually told. It used to be saved in the visitor's
+  // own browser only: the shopper saw "You're on the list" and the store never
+  // received anything.
+  async function handleNewsletter(e: React.FormEvent) {
     e.preventDefault();
+    if (nlBusy) return;
     setNlMsg(null);
     const email = nlEmail.trim();
-    if (!/.+@.+\..+/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       setNlMsg({ ok: false, text: 'Please enter a valid email.' });
       return;
     }
+    setNlBusy(true);
     try {
-      const key = 'hs_newsletter_subscribers';
-      const list: string[] = JSON.parse(localStorage.getItem(key) || '[]');
-      if (!list.includes(email)) {
-        list.push(email);
-        localStorage.setItem(key, JSON.stringify(list));
-      }
+      await submitContact({
+        full_name: 'Newsletter subscriber',
+        email,
+        topic: 'General question',
+        message: 'Newsletter sign-up from the website footer. Please add this address to the mailing list.',
+        website: '',
+      });
       setNlMsg({ ok: true, text: 'Thanks! You\'re on the list.' });
       setNlEmail('');
-    } catch {
-      setNlMsg({ ok: false, text: 'Could not subscribe. Please try again later.' });
+    } catch (err: unknown) {
+      const m = (err as Error)?.message || '';
+      setNlMsg({ ok: false, text: !m || /^Request failed/.test(m) ? 'Could not subscribe right now. Please try again in a moment.' : m });
     }
+    setNlBusy(false);
   }
 
   return (
@@ -113,8 +123,8 @@ export default function Footer() {
             Subscribe for exclusive offers, new arrivals and jewelry care tips.
           </p>
           <form className="newsletter-form" onSubmit={handleNewsletter}>
-            <input type="email" placeholder="your@email.com" value={nlEmail} onChange={e => setNlEmail(e.target.value)} required />
-            <button type="submit">Subscribe</button>
+            <input type="email" inputMode="email" autoComplete="email" aria-label="Email address" placeholder="your@email.com" value={nlEmail} onChange={e => setNlEmail(e.target.value)} required />
+            <button type="submit" disabled={nlBusy}>{nlBusy ? 'Sending…' : 'Subscribe'}</button>
           </form>
           {nlMsg && (
             <div style={{ fontSize: 12, marginTop: 8, color: nlMsg.ok ? '#16a34a' : '#dc2626' }}>{nlMsg.text}</div>
@@ -135,7 +145,7 @@ export default function Footer() {
         .footer-brand img { height: 62px; margin-bottom: 24px; filter: contrast(1.2); }
         .footer-text { font-size: 13px; color: var(--text-light); line-height: 1.6; margin-bottom: 24px; max-width: 300px; }
         .footer-social { display: flex; gap: 16px; }
-        .footer-social a { color: var(--text-main); transition: color 0.3s; }
+        .footer-social a { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -10px 0 -10px -10px; color: var(--text-main); transition: color 0.3s; }
         .footer-social a:hover { color: var(--accent-gold); }
         .footer-social svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
         .footer-contact-info { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
@@ -155,8 +165,8 @@ export default function Footer() {
         }
         .footer-col ul li a:hover { color: var(--accent-gold); }
         .newsletter-form { display: flex; border-bottom: 1px solid var(--text-main); padding-bottom: 8px; margin-top: 16px; }
-        .newsletter-form input { flex: 1; border: none; background: transparent; font-size: 13px; font-family: var(--font-body); outline: none; }
-        .newsletter-form button { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-main); }
+        .newsletter-form input { flex: 1; min-width: 0; border: none; background: transparent; font-size: 16px; padding: 10px 0; font-family: var(--font-body); outline: none; }
+        .newsletter-form button { min-height: 44px; padding: 0 4px 0 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-main); }
         .footer-bottom { border-top: 1px solid var(--border); padding-top: 24px; text-align: center; font-size: 12px; color: var(--text-light); display: flex; justify-content: space-between; align-items: center; }
         /* Five columns need more room than four did; drop to two before the
            link lists start wrapping mid-word. */

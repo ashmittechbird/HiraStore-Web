@@ -155,8 +155,13 @@ export default function ProductPage() {
 
   if (!item) return (
     <div style={{ textAlign: 'center', padding: '80px 24px' }}>
-      <h2>Product not found</h2>
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 500 }}>Product not found</h1>
+      <p style={{ color: '#6b8b91', margin: '10px auto 0', maxWidth: 420 }}>
+        This piece may have been sold or is no longer listed. One-of-a-kind pieces go quickly.
+      </p>
       <Link to="/shop" style={{ color: '#005969', marginTop: '16px', display: 'inline-block' }}>← Back to Shop</Link>
+      <span style={{ margin: '0 10px', color: '#c8e0e4' }}>|</span>
+      <Link to="/contact?topic=Custom%20or%20bespoke%20piece" style={{ color: '#005969' }}>Ask for something similar</Link>
     </div>
   );
 

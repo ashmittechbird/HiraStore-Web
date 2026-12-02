@@ -34,11 +34,11 @@ test('a shopper can find a piece and get to payment on a phone', async ({ page }
   await page.goto('/cart');
   await page.getByRole('button', { name: 'Proceed to Checkout' }).click();
   await expect(page.getByRole('heading', { name: 'Shipping Address' })).toBeVisible();
-  await page.getByRole('textbox', { name: '+1 (555) 000-0000' }).fill('+1 408 555 0100');
-  await page.getByRole('textbox', { name: 'Street address' }).fill('1 Test Lane');
-  await page.getByRole('textbox', { name: 'City' }).fill('San Jose');
-  await page.getByRole('textbox', { name: 'State' }).fill('CA');
-  await page.getByRole('textbox', { name: '12345' }).fill('95112');
+  await page.getByLabel(/^Phone/).fill('+1 408 555 0100');
+  await page.getByLabel(/^Address/).fill('1 Test Lane');
+  await page.getByLabel(/^City/).fill('San Jose');
+  await page.getByLabel(/^State/).fill('CA');
+  await page.getByLabel(/^ZIP/).fill('95112');
   await page.getByRole('button', { name: /Continue to Payment/ }).click();
   await expect(page).toHaveURL(/\/payment$/);
   watch.expectClean();

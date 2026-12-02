@@ -276,9 +276,9 @@ export function resetCsrf(): void {
 export function frappeError(data: unknown): string {
   const d = data as Record<string, any>;
   try {
-    if (d?._server_messages) {
-      const parsed = JSON.parse(d._server_messages);
-      const first = parsed[0];
+    // An empty list ("[]") says nothing; it used to print as the word "undefined".
+    const first = d?._server_messages ? JSON.parse(d._server_messages)[0] : undefined;
+    if (first != null) {
       let msg: string;
       try {
         msg = JSON.parse(first).message || first;
@@ -971,10 +971,15 @@ export async function getStorefrontItems(limit = 200): Promise<Row[]> {
 export async function getStorefrontItem(name: string): Promise<Row | null> {
   const decoded = decodeURIComponent(name);
 
+  // "Product not found" from the hira app is the answer. Only a bench without
+  // the app (or an outage) falls through to the stock Item read, which a guest
+  // can't make anyway — it only added a 403 to the console for every dead link.
+  let gone = false;
   const viaApp = await call('hira.api.products.get_public_item', { name: decoded }, { method: 'GET' })
     .then(r => r?.message as Row | undefined)
-    .catch(() => undefined);
+    .catch((e: unknown) => { gone = /not found|does not exist/i.test(String((e as Error)?.message || e)); return undefined; });
   if (viaApp) return viaApp;
+  if (gone) return null;
 
   return api.getDoc('Item', decoded).catch(() => null);
 }

@@ -4,18 +4,21 @@ import { useFrappeAuth, useFrappeGetDoc } from '@/lib/frappe';
 import { useCart } from '@/store/cart';
 import { shippingFor, FREE_SHIPPING_OVER } from '@/lib/config';
 import { validateCoupon } from '@/lib/backend';
+import { useCartSync, describeChanges } from '@/lib/useCartSync';
 
 interface FrappeUser { full_name?: string; email?: string; }
 
 export default function CheckoutPage() {
   const { items } = useCart();
   const navigate = useNavigate();
+  const { changes, dismiss: dismissChanges } = useCartSync();
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', address: '', city: '', state: '', zip: '' });
   const [coupon, setCoupon] = useState('');
   const [discount, setDiscount] = useState(0);
   const [couponMsg, setCouponMsg] = useState('');
   const [appliedCode, setAppliedCode] = useState('');
   const [error, setError] = useState('');
+  const [bad, setBad] = useState<string[]>([]);
 
   // Buy Now: single item bypassing cart
   const [buyNowItems] = useState<typeof items | null>(() => {
@@ -64,6 +67,7 @@ export default function CheckoutPage() {
 
   function update(field: string, value: string) {
     setForm(f => ({ ...f, [field]: value }));
+    setBad(b => (b.includes(field) ? b.filter(x => x !== field) : b));
   }
 
   async function applyCoupon() {
@@ -104,17 +108,28 @@ export default function CheckoutPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const { fullName, email, phone, address, city, state, zip } = form;
-    if (!fullName || !email || !phone || !address || !city || !state || !zip) {
-      setError('Please fill all required fields');
+    // Whitespace is not an answer, and a phone number or ZIP that can't be one
+    // would only surface later as an undeliverable parcel.
+    const v = Object.fromEntries(Object.entries(form).map(([k, x]) => [k, x.trim()])) as typeof form;
+    const missing = (Object.keys(v) as (keyof typeof v)[]).filter(k => !v[k]);
+    const invalid: string[] = [...missing];
+    if (v.email && !/^[^s@]+@[^s@]+.[^s@]{2,}$/.test(v.email)) invalid.push('email');
+    if (v.phone && v.phone.replace(/D/g, '').length < 7) invalid.push('phone');
+    if (v.zip && !/^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(v.zip)) invalid.push('zip');
+    if (invalid.length) {
+      setBad(invalid);
+      setError(missing.length ? 'Please fill all required fields' : 'Please check the highlighted fields');
+      document.querySelector<HTMLElement>(`[data-field="${invalid[0]}"]`)?.focus();
       return;
     }
+    const { fullName, email, phone, address, city, state, zip } = v;
     setError('');
+    setBad([]);
     // Save address for next time
     localStorage.setItem('hs_saved_address', JSON.stringify({ address, city, state, zip, phone }));
     // Save checkout data for payment page (clamp discount, include shipping)
     sessionStorage.setItem('hs_checkout', JSON.stringify({
-      customer: form,
+      customer: v,
       cart: effectiveItems,
       couponCode: appliedCode,
       discount: safeDiscount,
@@ -146,6 +161,13 @@ export default function CheckoutPage() {
         <div className="step"><div className="step-num">3</div><span>Confirm</span></div>
       </div>
 
+      {changes.length > 0 && (
+        <div role="status" style={{ maxWidth: 1100, margin: '16px auto 0', padding: '12px 16px', background: '#fff8e6', border: '1px solid #f0d58a', borderRadius: 8, color: '#6b4e00', fontSize: 13.5, lineHeight: 1.6 }}>
+          {describeChanges(changes).map(t => <div key={t}>{t}</div>)}
+          <button type="button" onClick={dismissChanges} style={{ marginTop: 6, background: 'none', border: 'none', color: '#6b4e00', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit' }}>Got it</button>
+        </div>
+      )}
+
       <div className="page-wrap">
         {/* Form */}
         <div>
@@ -157,17 +179,17 @@ export default function CheckoutPage() {
               </div>
               <div className="card-body">
                 <div className="field-row">
-                  <div className="field-group"><label>Full Name *</label><input value={form.fullName} onChange={e => update('fullName', e.target.value)} placeholder="Your name" /></div>
-                  <div className="field-group"><label>Email *</label><input type="email" value={form.email} onChange={e => update('email', e.target.value)} placeholder="your@email.com" autoComplete="email" /></div>
+                  <div className="field-group"><label htmlFor="co-fullName">Full Name *</label><input id="co-fullName" data-field="fullName" aria-invalid={bad.includes('fullName')} autoComplete="name" value={form.fullName} onChange={e => update('fullName', e.target.value)} placeholder="Your name" /></div>
+                  <div className="field-group"><label htmlFor="co-email">Email *</label><input id="co-email" data-field="email" aria-invalid={bad.includes('email')} type="email" inputMode="email" value={form.email} onChange={e => update('email', e.target.value)} placeholder="your@email.com" autoComplete="email" /></div>
                 </div>
-                <div className="field-group"><label>Phone *</label><input value={form.phone} onChange={e => update('phone', e.target.value)} placeholder="+1 (555) 000-0000" /></div>
-                <div className="field-group"><label>Address *</label><input value={form.address} onChange={e => update('address', e.target.value)} placeholder="Street address" /></div>
+                <div className="field-group"><label htmlFor="co-phone">Phone *</label><input id="co-phone" data-field="phone" aria-invalid={bad.includes('phone')} type="tel" autoComplete="tel" value={form.phone} onChange={e => update('phone', e.target.value)} placeholder="+1 (555) 000-0000" /></div>
+                <div className="field-group"><label htmlFor="co-address">Address *</label><input id="co-address" data-field="address" aria-invalid={bad.includes('address')} autoComplete="street-address" value={form.address} onChange={e => update('address', e.target.value)} placeholder="Street address" /></div>
                 <div className="field-row">
-                  <div className="field-group"><label>City *</label><input value={form.city} onChange={e => update('city', e.target.value)} placeholder="City" /></div>
-                  <div className="field-group"><label>State *</label><input value={form.state} onChange={e => update('state', e.target.value)} placeholder="State" /></div>
+                  <div className="field-group"><label htmlFor="co-city">City *</label><input id="co-city" data-field="city" aria-invalid={bad.includes('city')} autoComplete="address-level2" value={form.city} onChange={e => update('city', e.target.value)} placeholder="City" /></div>
+                  <div className="field-group"><label htmlFor="co-state">State *</label><input id="co-state" data-field="state" aria-invalid={bad.includes('state')} autoComplete="address-level1" value={form.state} onChange={e => update('state', e.target.value)} placeholder="State" /></div>
                 </div>
                 <div className="field-row">
-                  <div className="field-group"><label>ZIP *</label><input value={form.zip} onChange={e => update('zip', e.target.value)} placeholder="12345" /></div>
+                  <div className="field-group"><label htmlFor="co-zip">ZIP *</label><input id="co-zip" data-field="zip" aria-invalid={bad.includes('zip')} autoComplete="postal-code" value={form.zip} onChange={e => update('zip', e.target.value)} placeholder="12345" /></div>
                   <div />
                 </div>
 
@@ -175,7 +197,7 @@ export default function CheckoutPage() {
                 <div className="coupon-section">
                   <label>Promo Code</label>
                   <div className="coupon-row">
-                    <input value={coupon} onChange={e => setCoupon(e.target.value)} placeholder="Enter code" />
+                    <input value={coupon} onChange={e => setCoupon(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } }} placeholder="Enter code" autoComplete="off" />
                     <button type="button" className="btn-coupon" onClick={applyCoupon}>Apply</button>
                   </div>
                   {couponMsg && <div className={`coupon-msg${couponMsg.startsWith('Coupon applied') ? ' ok' : ' err'}`}>{couponMsg}</div>}
@@ -249,6 +271,7 @@ const checkoutStyles = `
   .field-group label { display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#6b8b91;margin-bottom:6px; }
   .field-group input { width:100%;padding:11px 14px;border:1.5px solid #c8e0e4;border-radius:7px;font-size:14px;outline:none;transition:border-color .2s; }
   .field-group input:focus { border-color:#005969; }
+  .field-group input[aria-invalid=true] { border-color:#dc2626;background:#fffafa; }
   .coupon-section { margin-top:8px; }
   .coupon-section > label { display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#6b8b91;margin-bottom:6px; }
   .coupon-row { display:flex;gap:8px; }

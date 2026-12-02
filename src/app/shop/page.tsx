@@ -9,6 +9,7 @@ import { asset } from '@/lib/config';
 import { useSeo } from '@/lib/seo';
 import { breadcrumbLd, displayCategory } from '@/lib/structuredData.mjs';
 import { pinnedFor, sortFeatured, type ShopOrder } from '@/lib/shopOrder';
+import { matchesQuery, isCodeMatch } from '@/lib/search';
 import { cachedHomepageConfig } from '@/lib/backend';
 
 const SITE_IMAGES = asset('site-images');
@@ -258,12 +259,7 @@ function ShopContent() {
       result = result.filter(p => normalizeCategory(itemCategory(p as Parameters<typeof itemCategory>[0])) === category);
     }
     if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(p =>
-        itemName(p as Parameters<typeof itemName>[0]).toLowerCase().includes(q) ||
-        itemCategory(p as Parameters<typeof itemCategory>[0]).toLowerCase().includes(q) ||
-        ((p.custom_material || '') as string).toLowerCase().includes(q)
-      );
+      result = result.filter(p => matchesQuery(p as Record<string, unknown>, search));
     }
     if (sort === 'price-asc') result.sort((a,b) => itemPrice(a as Parameters<typeof itemPrice>[0]) - itemPrice(b as Parameters<typeof itemPrice>[0]));
     else if (sort === 'price-desc') result.sort((a,b) => itemPrice(b as Parameters<typeof itemPrice>[0]) - itemPrice(a as Parameters<typeof itemPrice>[0]));
@@ -273,6 +269,8 @@ function ShopContent() {
     // See lib/shopOrder.
     else result = sortFeatured(result, pinnedFor(category, savedOrder),
       p => itemId(p as Parameters<typeof itemId>[0]), p => isDescribed(p) === 1, p => p.image as string | undefined);
+    // Someone who typed a code wants that piece first, whatever the sort.
+    if (search.trim()) result.sort((x, y) => Number(isCodeMatch(y as Record<string, unknown>, search)) - Number(isCodeMatch(x as Record<string, unknown>, search)));
     return result;
   }, [allProducts, category, search, sort, savedOrder]);
 
@@ -726,7 +724,7 @@ function ShopContent() {
         .product-card:hover .product-img-wrap img { transform:scale(1.05); }
 
         /* Badge */
-        .product-badge { position:absolute; top:12px; left:12px; background:rgba(255,255,255,0.90); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); color:#005969; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; padding:4px 9px; border-radius:2px; }
+        .product-badge { position:absolute; top:12px; left:12px; background:rgba(255,255,255,0.90); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); color:#005969; font-size:10.5px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:4px 9px; border-radius:2px; }
         .card-cart-badge { position:absolute; top:10px; left:10px; background:#005969; color:#fff; font-size:10px; font-weight:700; padding:3px 8px 3px 6px; border-radius:99px; display:flex; align-items:center; gap:4px; pointer-events:none; z-index:3; line-height:1; box-shadow:0 2px 10px rgba(0,89,105,0.35); }
 
         /* In-card stepper */
@@ -748,7 +746,7 @@ function ShopContent() {
         .product-card:hover .product-actions { transform:translateY(0); }
 
         /* Action buttons */
-        .product-action-btn { flex:1; padding:11px 8px; font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; transition:background 0.2s,color 0.2s,border-color 0.2s; cursor:pointer; border:none; font-family:var(--font-body); touch-action:manipulation; }
+        .product-action-btn { flex:1; padding:11px 8px; font-size:12px; min-height:40px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; transition:background 0.2s,color 0.2s,border-color 0.2s; cursor:pointer; border:none; font-family:var(--font-body); touch-action:manipulation; }
         .product-action-btn.pa-primary { background:var(--gold); color:#fff; }
         .product-action-btn.pa-primary:hover { background:var(--gold-dark); }
         .product-action-btn.pa-primary.cart-added { background:#2eaa6e; }
@@ -757,8 +755,8 @@ function ShopContent() {
 
         /* Product info */
         .product-info { padding:14px 12px 18px; }
-        .product-meta { font-size:10px; font-weight:600; color:var(--text-light); margin-bottom:6px; letter-spacing:0.1em; text-transform:uppercase; }
-        .product-code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10.5px; color:var(--text-light); letter-spacing:0.06em; margin:2px 0 6px; }
+        .product-meta { font-size:11px; font-weight:600; color:var(--text-light); margin-bottom:6px; letter-spacing:0.1em; text-transform:uppercase; }
+        .product-code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; color:var(--text-light); letter-spacing:0.06em; margin:2px 0 6px; }
         .product-name { font-family:var(--font-head); font-size:15px; font-weight:700; color:var(--text-dark); margin-bottom:10px; line-height:1.4; transition:color 0.2s; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
         .product-card:hover .product-name { color:var(--gold-dark); }
         .product-price { display:flex; align-items:center; justify-content:space-between; }

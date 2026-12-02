@@ -154,6 +154,51 @@ test.describe('which pieces a section opens on', () => {
       await admin.dispose();
     }
   });
+
+  test('a new product can be given its own code; a code already in use is refused; blank continues the category series', async ({ page, baseURL }) => {
+    const mine = 'ZZTEST901';
+    const auto = 'e2e auto-numbered necklace';
+    const admin = await apiSession(baseURL!, ADMIN);
+    const exists = async (name: string) => (await call(admin, 'frappe.client.get_list', { doctype: 'Item', filters: [['item_name', '=', name]], fields: ['name'] })).body.message as { name: string }[];
+    const gone = async (code: string) => { await call(admin, 'frappe.client.delete', { doctype: 'Item', name: code }); };
+    const fill = async (name: string, code: string) => {
+      await page.getByRole('button', { name: /Add Product/ }).first().click();
+      await page.getByPlaceholder(/^e\.g\. Silver Meenakari/).fill(name);
+      await page.getByPlaceholder('0.00').fill('99');
+      await page.getByPlaceholder('Start typing, or pick one…').fill('Necklaces');
+      if (code) await page.getByPlaceholder(/leave blank/i).fill(code);
+    };
+    const save = () => page.locator('.modal').getByRole('button', { name: /^(Add Product|Save|Add)/ }).last().click();
+    try {
+      await signIn(page, { email: ADMIN.usr, password: ADMIN.pwd });
+      await page.goto('/admin');
+      await page.locator('.sb-nav').getByRole('button', { name: /^Products/ }).click();
+
+      await fill('e2e coded necklace', mine.toLowerCase());
+      await save();
+      await expect.poll(async () => (await exists('e2e coded necklace')).map(i => i.name)).toEqual([mine]);
+
+      await page.getByRole('textbox', { name: 'Search products…' }).fill(mine);
+      await expect(page.locator('.prod-card').first().locator('.prod-meta')).toContainText(mine);
+
+      await page.getByRole('textbox', { name: 'Search products…' }).fill('');
+      await fill('e2e duplicate attempt', mine);
+      await save();
+      await expect(page.getByText(`Code ${mine} is already used`)).toBeVisible();
+      expect(await exists('e2e duplicate attempt')).toHaveLength(0);
+      await page.locator('.modal-close').click();
+
+      await fill(auto, '');
+      await save();
+      await expect.poll(async () => (await exists(auto)).length).toBe(1);
+      const code = (await exists(auto))[0].name;
+      expect(code).toMatch(/^[A-Z]+\d{3,}$/);
+      await gone(code);
+    } finally {
+      await gone(mine);
+      await admin.dispose();
+    }
+  });
 });
 
 test.describe('catalogue corrections', () => {

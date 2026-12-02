@@ -372,7 +372,7 @@ export default function AdminPage() {
   const [prodModal, setProdModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const emptyExtraImg = () => ({ url: '', file: null as File | null, preview: '' });
-  const defaultPf = { name: '', price: '', weight: '', category: '', material: '', desc: '', featured: false, imageUrl: '', imageFile: null as File | null, imagePreview: '', extraImgs: [emptyExtraImg(), emptyExtraImg(), emptyExtraImg(), emptyExtraImg()] };
+  const defaultPf = { code: '', name: '', price: '', weight: '', category: '', material: '', desc: '', featured: false, imageUrl: '', imageFile: null as File | null, imagePreview: '', extraImgs: [emptyExtraImg(), emptyExtraImg(), emptyExtraImg(), emptyExtraImg()] };
   const [pf, setPf] = useState(defaultPf);
   const [prodSaving, setProdSaving] = useState(false);
 
@@ -564,6 +564,21 @@ export default function AdminPage() {
     setAdminChecked(false);
   }
 
+  /** The next free code in a category's own series (THSE159 -> THSE160), or '' if it has none. */
+  function nextCode(category: string): string {
+    const series = new Map<string, number>();
+    let top = 0; let prefix = '';
+    for (const p of allProducts) {
+      const m = /^([A-Z]+)(\d+)$/.exec(p.name);
+      if (!m || p.item_group !== category) continue;
+      series.set(m[1], (series.get(m[1]) || 0) + 1);
+    }
+    for (const [k, n] of series) if (n > top) { top = n; prefix = k; }
+    if (!prefix) return '';
+    const max = Math.max(0, ...allProducts.map(p => { const m = /^([A-Z]+)(\d+)$/.exec(p.name); return m && m[1] === prefix ? Number(m[2]) : 0; }));
+    return prefix + String(max + 1).padStart(3, '0');
+  }
+
   function openAdd() { setEditingId(null); setPf(defaultPf); setProdModal(true); }
   function openEdit(item: Item) {
     setEditingId(item.name);
@@ -578,7 +593,7 @@ export default function AdminPage() {
         }
       } catch { }
     }
-    setPf({ name: item.item_name || item.name, price: String(item.standard_rate || ''), weight: String(item.weight_per_unit || ''), category: item.item_group || '', material: item.custom_material || '', desc: item.custom_short_description || item.description || '', featured: !!item.custom_is_featured, imageUrl: item.image || '', imageFile: null, imagePreview: item.image ? iUrl(item.image) : '', extraImgs });
+    setPf({ code: item.name, name: item.item_name || item.name, price: String(item.standard_rate || ''), weight: String(item.weight_per_unit || ''), category: item.item_group || '', material: item.custom_material || '', desc: item.custom_short_description || item.description || '', featured: !!item.custom_is_featured, imageUrl: item.image || '', imageFile: null, imagePreview: item.image ? iUrl(item.image) : '', extraImgs });
     setProdModal(true);
   }
 
@@ -597,12 +612,17 @@ export default function AdminPage() {
       // The field is free text ("22 grams"); ERPNext's weight_per_unit is a number of grams. It was
       // missing from the payload, so a weight typed here was never saved.
       const grams = parseFloat(pf.weight.match(/\d+(?:\.\d+)?/)?.[0] || '') || 0;
+      const code = pf.code.trim().toUpperCase();
+      if (!editingId && code) {
+        if (!/^[A-Z0-9][A-Z0-9._-]{1,38}$/.test(code)) { toast('Product code can use letters, numbers, - . _ only (e.g. THSE160)', 'error'); setProdSaving(false); return; }
+        if (allProducts.some(p => p.name.toUpperCase() === code)) { toast(`Code ${code} is already used by "${allProducts.find(p => p.name.toUpperCase() === code)?.item_name}". Pick another.`, 'error'); setProdSaving(false); return; }
+      }
       const payload: any = { item_name: pf.name, item_group: pf.category || itemGroup, standard_rate: parseFloat(pf.price) || 0, custom_material: pf.material, custom_short_description: pf.desc, custom_is_featured: pf.featured ? 1 : 0, weight_per_unit: grams, weight_uom: grams ? 'Gram' : null, image: imageUrl || null, custom_item_images: extraUrls.length ? JSON.stringify(extraUrls) : null, is_sales_item: 1 };
       if (editingId) {
         await updateDoc('Item', editingId, payload);
         toast('Product updated', 'success');
       } else {
-        payload.item_code = pf.name.replace(/[^a-zA-Z0-9]/g, '-').toUpperCase() + '-' + Date.now().toString().slice(-5);
+        payload.item_code = code || nextCode(pf.category) || pf.name.replace(/[^a-zA-Z0-9]/g, '-').toUpperCase() + '-' + Date.now().toString().slice(-5);
         await createDoc('Item', payload);
         toast('Product added', 'success');
       }
@@ -1334,6 +1354,12 @@ export default function AdminPage() {
             <div className="modal-hd"><h3>{editingId ? 'Edit Product' : 'Add New Product'}</h3><button type="button" className="modal-close" onClick={() => setProdModal(false)}>{I.close}</button></div>
             <div className="modal-body">
               <div className="form-grid">
+                <div className="form-group full"><label className="form-label">Product Code</label>
+                  <input className="form-input" type="text" maxLength={40} readOnly={!!editingId} style={editingId ? { opacity: 0.7 } : undefined}
+                    placeholder={pf.category && nextCode(pf.category) ? `Leave blank to use ${nextCode(pf.category)}` : 'e.g. THSE160 — leave blank to auto-number'}
+                    value={pf.code} onChange={e => setPf(p => ({ ...p, code: e.target.value.toUpperCase() }))} />
+                  {editingId && <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>The code is the piece's ID, so it can't be changed here.</div>}
+                </div>
                 <div className="form-group full"><label className="form-label">Product Name <span className="req">*</span></label><input className="form-input" type="text" placeholder="e.g. Silver Meenakari Earrings" value={pf.name} onChange={e => setPf(p => ({ ...p, name: e.target.value }))} /></div>
                 <div className="form-group"><label className="form-label">Price (USD) <span className="req">*</span></label><input className="form-input" type="number" min="0" max="999999" step="0.01" placeholder="0.00" value={pf.price} onChange={e => setPf(p => ({ ...p, price: e.target.value }))} /></div>
                 <div className="form-group"><label className="form-label">Weight</label><input className="form-input" type="text" placeholder="e.g. 22 (in grams)" value={pf.weight} onChange={e => setPf(p => ({ ...p, weight: e.target.value }))} /></div>

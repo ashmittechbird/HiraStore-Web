@@ -129,6 +129,31 @@ test.describe('which pieces a section opens on', () => {
       await admin.dispose();
     }
   });
+
+  test('the weight typed in the product editor is saved, and the card shows code and weight', async ({ page, baseURL }) => {
+    const code = 'THSE157';
+    const admin = await apiSession(baseURL!, ADMIN);
+    const weight = async () => (await call(admin, 'frappe.client.get_value', {
+      doctype: 'Item', filters: code, fieldname: 'weight_per_unit',
+    })).body.message.weight_per_unit;
+    const before = await weight();
+    try {
+      await signIn(page, { email: ADMIN.usr, password: ADMIN.pwd });
+      await page.goto('/admin');
+      await page.locator('.sb-nav').getByRole('button', { name: /^Products/ }).click();
+      await page.getByRole('textbox', { name: 'Search products…' }).fill(code);
+      const card = page.locator('.prod-card').first();
+      await expect(card.locator('.prod-meta')).toContainText(code);
+      await card.locator('.edit-btn').click();
+      await page.getByPlaceholder(/^e\.g\. 22/).fill('37.5 grams');
+      await page.getByRole('button', { name: 'Save Changes' }).click();
+      await expect.poll(weight).toBe(37.5);
+      await expect(card.locator('.prod-meta')).toContainText('37.5 g');
+    } finally {
+      await call(admin, 'frappe.client.set_value', { doctype: 'Item', name: code, fieldname: 'weight_per_unit', value: before || 0 });
+      await admin.dispose();
+    }
+  });
 });
 
 test.describe('catalogue corrections', () => {

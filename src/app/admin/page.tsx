@@ -594,7 +594,10 @@ export default function AdminPage() {
         if (ei.file) { toast(`Uploading image ${i + 2}…`, 'info'); const u = await uploadImage(ei.file); if (u) extraUrls.push(u); }
         else if (ei.url) { extraUrls.push(ei.url); }
       }
-      const payload: any = { item_name: pf.name, item_group: pf.category || itemGroup, standard_rate: parseFloat(pf.price) || 0, custom_material: pf.material, custom_short_description: pf.desc, custom_is_featured: pf.featured ? 1 : 0, image: imageUrl || null, custom_item_images: extraUrls.length ? JSON.stringify(extraUrls) : null, is_sales_item: 1 };
+      // The field is free text ("22 grams"); ERPNext's weight_per_unit is a number of grams. It was
+      // missing from the payload, so a weight typed here was never saved.
+      const grams = parseFloat(pf.weight.match(/\d+(?:\.\d+)?/)?.[0] || '') || 0;
+      const payload: any = { item_name: pf.name, item_group: pf.category || itemGroup, standard_rate: parseFloat(pf.price) || 0, custom_material: pf.material, custom_short_description: pf.desc, custom_is_featured: pf.featured ? 1 : 0, weight_per_unit: grams, weight_uom: grams ? 'Gram' : null, image: imageUrl || null, custom_item_images: extraUrls.length ? JSON.stringify(extraUrls) : null, is_sales_item: 1 };
       if (editingId) {
         await updateDoc('Item', editingId, payload);
         toast('Product updated', 'success');
@@ -970,7 +973,7 @@ export default function AdminPage() {
                         <img className="prod-img" src={iUrl(p.image)} alt={p.item_name || ''} loading="lazy" onError={e => { (e.target as HTMLImageElement).src = iUrl(); }} />
                         <div className="prod-info">
                           <div className="prod-name">{p.item_name || p.name}</div>
-                          <div className="prod-meta">{p.item_group || ''}{p.custom_material ? ' · ' + p.custom_material : ''}</div>
+                          <div className="prod-meta">{p.name} · {p.item_group || ''}{p.custom_material ? ' · ' + p.custom_material : ''}{p.weight_per_unit ? ' · ' + p.weight_per_unit + ' g' : ''}</div>
                           <div className="prod-footer">
                             <div className="prod-price">${(p.standard_rate || 0).toFixed(2)}</div>
                             <div className="prod-actions">
@@ -991,7 +994,7 @@ export default function AdminPage() {
                     <tbody>{filteredProducts.map(p => (
                       <tr key={p.name}>
                         <td><img className="td-img" src={iUrl(p.image)} alt="" onError={e => { (e.target as HTMLImageElement).src = iUrl(); }} /></td>
-                        <td><div className="td-name">{p.item_name || p.name}</div><div className="td-sub">{p.custom_material || ''}</div></td>
+                        <td><div className="td-name">{p.item_name || p.name}</div><div className="td-sub">{p.name}{p.custom_material ? ' · ' + p.custom_material : ''}{p.weight_per_unit ? ' · ' + p.weight_per_unit + ' g' : ''}</div></td>
                         <td><span className="badge badge-gray">{p.item_group || '-'}</span></td>
                         <td style={{ fontVariantNumeric: 'tabular-nums', fontSize: 15 }}>${(p.standard_rate || 0).toFixed(2)}</td>
                         <td><button type="button" className={`star-btn${p.custom_is_featured ? ' on' : ''}`} aria-pressed={!!p.custom_is_featured}
@@ -1333,7 +1336,7 @@ export default function AdminPage() {
               <div className="form-grid">
                 <div className="form-group full"><label className="form-label">Product Name <span className="req">*</span></label><input className="form-input" type="text" placeholder="e.g. Silver Meenakari Earrings" value={pf.name} onChange={e => setPf(p => ({ ...p, name: e.target.value }))} /></div>
                 <div className="form-group"><label className="form-label">Price (USD) <span className="req">*</span></label><input className="form-input" type="number" min="0" max="999999" step="0.01" placeholder="0.00" value={pf.price} onChange={e => setPf(p => ({ ...p, price: e.target.value }))} /></div>
-                <div className="form-group"><label className="form-label">Weight</label><input className="form-input" type="text" placeholder="e.g. 22 grams" value={pf.weight} onChange={e => setPf(p => ({ ...p, weight: e.target.value }))} /></div>
+                <div className="form-group"><label className="form-label">Weight</label><input className="form-input" type="text" placeholder="e.g. 22 (in grams)" value={pf.weight} onChange={e => setPf(p => ({ ...p, weight: e.target.value }))} /></div>
                 <div className="form-group"><label className="form-label">Category <span className="req">*</span></label>
                   {/* A text field with suggestions, not a fixed dropdown. The
                       old list offered "Rings" and "Anklets", neither of which

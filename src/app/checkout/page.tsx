@@ -113,8 +113,8 @@ export default function CheckoutPage() {
     const v = Object.fromEntries(Object.entries(form).map(([k, x]) => [k, x.trim()])) as typeof form;
     const missing = (Object.keys(v) as (keyof typeof v)[]).filter(k => !v[k]);
     const invalid: string[] = [...missing];
-    if (v.email && !/^[^s@]+@[^s@]+.[^s@]{2,}$/.test(v.email)) invalid.push('email');
-    if (v.phone && v.phone.replace(/D/g, '').length < 7) invalid.push('phone');
+    if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) invalid.push('email');
+    if (v.phone && v.phone.replace(/\D/g, '').length < 7) invalid.push('phone');
     if (v.zip && !/^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(v.zip)) invalid.push('zip');
     if (invalid.length) {
       setBad(invalid);
